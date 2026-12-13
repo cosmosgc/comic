@@ -136,6 +136,66 @@
         </div>
 
         <!-- Bio -->
+        @if (config('premium.profile_themes') && (config('premium.enabled') || $user->hasPremium()))
+            <div id="aparencia" class="scroll-mt-24 rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
+                <label for="profile_theme" class="mb-1 block text-sm font-medium text-zinc-300">Tema do perfil</label>
+                <p class="mb-3 text-xs text-zinc-500">Avatar, banner e bio continuam gratuitos. Temas são um extra para apoiadores.</p>
+                @if ($user->hasPremium())
+                    <select name="profile_theme" id="profile_theme" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm">
+                        @foreach (config('premium.themes') as $key => $theme)
+                            <option value="{{ $key }}" @selected(old('profile_theme', $user->profile_theme) === $key)>{{ $theme['label'] }}</option>
+                        @endforeach
+                    </select>
+                    <label for="profile_frame" class="mt-3 block text-sm text-zinc-300">Moldura do avatar</label>
+                    <select name="profile_frame" id="profile_frame" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm">
+                        @foreach (config('premium.frames') as $key => $frame)
+                            <option value="{{ $key }}" @selected(old('profile_frame', $user->profile_frame) === $key)>{{ $frame['label'] }}</option>
+                        @endforeach
+                    </select>
+                    <label for="profile_accent" class="mt-3 block text-sm text-zinc-300">Cor de destaque</label>
+                    <select name="profile_accent" id="profile_accent" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm">
+                        @foreach (config('premium.accents') as $key => $accent)
+                            <option value="{{ $key }}" @selected(old('profile_accent', $user->profile_accent) === $key)>{{ $accent['label'] }}</option>
+                        @endforeach
+                    </select>
+                @else
+                    <a href="{{ route('premium.index') }}" class="text-sm text-indigo-300 hover:underline">Conhecer o apoio premium</a>
+                @endif
+                @error('profile_theme')<p class="mt-1 text-xs text-rose-400">{{ $message }}</p>@enderror
+                @error('profile_frame')<p class="mt-1 text-xs text-rose-400">{{ $message }}</p>@enderror
+                @error('profile_accent')<p class="mt-1 text-xs text-rose-400">{{ $message }}</p>@enderror
+                <p class="mt-3 text-xs text-zinc-500">Prévia dos estilos disponíveis, sem cobrança adicional:</p>
+                <div class="mt-2 grid gap-2 sm:grid-cols-3">
+                    @foreach (config('premium.themes') as $theme)
+                        <div class="overflow-hidden rounded-lg border {{ $theme['border'] }} bg-zinc-900">
+                            <div class="h-8 bg-gradient-to-r {{ $theme['banner'] }}"></div>
+                            <p class="px-2 py-2 text-xs {{ $theme['accent'] }}">{{ $theme['label'] }}</p>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="mt-3 flex flex-wrap gap-3 text-xs">
+                    @foreach (config('premium.frames') as $frame)
+                        <span class="rounded-full border-4 {{ $frame['class'] }} bg-zinc-800 px-3 py-2">{{ $frame['label'] }}</span>
+                    @endforeach
+                    @foreach (config('premium.accents') as $accent)
+                        <span class="{{ $accent['class'] ?: 'text-zinc-100' }}">{{ $accent['label'] }}</span>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+        <div class="space-y-2 text-sm text-zinc-300">
+            <input type="hidden" name="show_premium_badge" value="0">
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="show_premium_badge" value="1" @checked(old('show_premium_badge', $user->show_premium_badge))>
+                Mostrar selo e destaque de apoiador no perfil, nos posts, no fórum e nos cards de comics
+            </label>
+            <input type="hidden" name="premium_marketing_emails" value="0">
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="premium_marketing_emails" value="1" @checked(old('premium_marketing_emails', $user->premium_marketing_emails))>
+                Aceitar mensagens promocionais sobre apoio (desligado por padrão)
+            </label>
+        </div>
+
         <div>
             <label for="bio" class="mb-1 block text-sm font-medium text-zinc-300">
                 Bio
@@ -338,7 +398,7 @@
     </form>
 
     @if (\App\Support\OAuthProviders::configured() !== [])
-        <section id="contas" class="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-lg">
+        <section id="contas" class="mt-6 scroll-mt-24 rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-lg">
             <h2 class="text-lg font-bold">Contas conectadas</h2>
             <p class="mt-1 text-sm text-zinc-400">
                 Entre com um toque usando Google, Discord, GitHub ou X/Twitter. Você pode desconectar quando quiser.

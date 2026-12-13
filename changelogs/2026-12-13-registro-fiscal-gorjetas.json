@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-13-registro-fiscal-gorjetas",
+    "pr": null,
+    "title": "Registro fiscal interno de gorjetas",
+    "date": "2026-12-13",
+    "category": "Added",
+    "tags": ["gorjetas", "admin"],
+    "summary": "O painel de gorjetas registra decisões administrativas e exporta dados de conciliação.",
+    "body": "O histórico identifica o administrador, a data, a configuração aplicada e a nota interna. O relatório CSV separa produção e sandbox e inclui valores pagos e reversões registradas. O relatório não substitui os documentos fiscais ou o extrato bancário da Stripe."
+}

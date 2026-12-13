@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-12-painel-do-membro",
+    "pr": null,
+    "title": "Meu painel para membros",
+    "date": "2026-12-12",
+    "category": "Added",
+    "tags": ["perfil", "comics", "premium"],
+    "summary": "Um painel pessoal para acompanhar seus comics, visualizações e seguidores e gerenciar sua conta.",
+    "body": "O menu da conta agora inclui Meu painel. Por lá, você pode acompanhar visualizações totais e por comic, consultar seus seguidores, abrir as configurações de perfil e ir direto às opções do Premium e de presentes. O painel também indica quando o recebimento de gorjetas ainda não está disponível."
+}

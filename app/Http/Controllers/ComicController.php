@@ -10,6 +10,7 @@ use App\Models\Page;
 use App\Models\Tag;
 use App\Models\User;
 use App\Models\Widget;
+use App\Services\StripeConnect;
 use App\Support\ActivityLogger;
 use App\Support\ImageStore;
 use App\View\Composers\SidebarComposer;
@@ -49,7 +50,7 @@ class ComicController extends Controller
         $query = Comic::withCount($counts);
         if ($user !== null) {
             // Members see the standard visibility matrix: released comics,
-            // the last week before release, their own queue, and admins'
+            // their early access window, their own queue, and admins'
             // full queue.
             $query->visibleTo($user);
         }
@@ -62,13 +63,14 @@ class ComicController extends Controller
             // teasers and the whole guest visibility is decided here.
             $teaserIds = $this->upcomingTeaserIds($user);
 
-            $query->where(function ($visibility) use ($user, $teaserIds) {
+            $earlyAccessUntil = Comic::earlyAccessUntil($user);
+            $query->where(function ($visibility) use ($user, $teaserIds, $earlyAccessUntil) {
                 if ($user === null) {
                     $visibility->published();
                 } else {
-                    $visibility->where(function ($available) {
+                    $visibility->where(function ($available) use ($earlyAccessUntil) {
                         $available->whereNull('comics.published_at')
-                            ->orWhere('comics.published_at', '<=', now()->addDays(Comic::EARLY_ACCESS_DAYS));
+                            ->orWhere('comics.published_at', '<=', $earlyAccessUntil);
                     });
                 }
 
@@ -133,7 +135,7 @@ class ComicController extends Controller
         if ($user === null) {
             $query->where('comics.published_at', '<=', now()->addDays(Comic::SCHEDULE_PREVIEW_DAYS));
         } else {
-            $query->where('comics.published_at', '>', now()->addDays(Comic::EARLY_ACCESS_DAYS));
+            $query->where('comics.published_at', '>', Comic::earlyAccessUntil($user));
 
             if ((int) $user->admin_level < 1) {
                 // Beyond the early access window, members only see their
@@ -215,10 +217,22 @@ class ComicController extends Controller
             ? Auth::user()->collections()->orderBy('name')->get(['id', 'name', 'is_favorites'])
             : collect();
 
+        $uploader = $comic->user;
+        $viewer = Auth::user();
+        $tips = app(StripeConnect::class);
+        $tipUnavailableReason = match (true) {
+            $uploader === null => null,
+            (bool) $viewer?->is($uploader) => 'Você não pode enviar uma gorjeta para a própria conta.',
+            ! $tips->available($viewer) => 'As gorjetas não estão disponíveis neste ambiente.',
+            ! $tips->canReceive($uploader) => 'Quem publicou ainda não tem o recebimento de gorjetas ativo.',
+            default => null,
+        };
+
         return [
             'liked' => $liked,
             'visibleCollections' => $collections,
             'myCollections' => $myCollections,
+            'tipUnavailableReason' => $tipUnavailableReason,
         ];
     }
 

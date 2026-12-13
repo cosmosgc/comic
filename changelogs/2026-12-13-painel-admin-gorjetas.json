@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-13-painel-admin-gorjetas",
+    "pr": null,
+    "title": "Configurações de gorjetas no admin",
+    "date": "2026-12-13",
+    "category": "Added",
+    "tags": ["gorjetas", "stripe", "admin"],
+    "summary": "O painel administrativo centraliza as opções de gorjetas e mostra a situação da integração com a Stripe.",
+    "body": "Em Admin → Gorjetas, é possível pausar a oferta, escolher o ambiente e ajustar os valores, a comissão e a tarifa estimada. O painel mostra a presença das credenciais e os últimos eventos registrados, sem revelar os segredos."
+}

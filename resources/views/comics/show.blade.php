@@ -37,13 +37,179 @@
             font-family: sans-serif;
         }
         .comic-header {
-            padding: 20px;
-            background-color: #2a2a2a;
-            text-align: center;
+            padding: 4rem clamp(12px, 4vw, 40px) 1.5rem;
+            background: radial-gradient(ellipse at top left, #24213d, transparent 65%), #151519;
+            border-bottom: 1px solid #303039;
+        }
+        .comic-header__inner {
+            display: grid;
+            gap: 1.25rem;
+            max-width: 960px;
+            margin-inline: auto;
+        }
+        .comic-header__intro {
+            display: flex;
+            align-items: center;
+            gap: clamp(12px, 3vw, 28px);
+        }
+        .comic-header__cover {
+            width: clamp(68px, 15vw, 132px);
+            aspect-ratio: 3 / 4;
+            flex-shrink: 0;
+            object-fit: cover;
+            border: 1px solid #4a4658;
+            border-radius: 12px;
+            background: #18181c;
+        }
+        .comic-header__identity {
+            min-width: 0;
+        }
+        .comic-header__eyebrow {
+            margin: 0 0 0.5rem;
+            color: #c4b5fd;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
         }
         .comic-header h1 {
             margin: 0;
-            font-size: 2em;
+            font-size: clamp(1.25rem, 4vw, 2.75rem);
+            line-height: 1.12;
+            overflow-wrap: anywhere;
+        }
+        .comic-header__credits,
+        .comic-header__badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+            margin: 0.75rem 0 0;
+        }
+        .comic-header__credits {
+            color: #d4d4df;
+            font-size: 0.9rem;
+            overflow-wrap: anywhere;
+        }
+        .comic-header__badge {
+            display: inline-block;
+            min-width: 0;
+            padding: 0.35rem 0.65rem;
+            border: 1px solid #414155;
+            border-radius: 999px;
+            background: #262638;
+            color: #e4e0ff;
+            font-size: 0.8rem;
+            line-height: 1.4;
+            text-decoration: none;
+        }
+        .comic-header__badge--schedule {
+            border-color: #685234;
+            background: #31271c;
+            color: #ffdfaa;
+        }
+        .comic-header__badge--market:hover {
+            text-decoration: underline;
+        }
+        .comic-header__uploader {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem 1.25rem;
+            padding: 0.9rem 1rem;
+            border: 1px solid #373741;
+            border-radius: 14px;
+            background: #1f1f27;
+        }
+        .comic-header__profile {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 0;
+            color: #fff;
+            text-decoration: none;
+        }
+        .comic-header__profile:hover strong {
+            text-decoration: underline;
+        }
+        .comic-header__profile img {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #333340;
+        }
+        .comic-header__profile span {
+            display: grid;
+            gap: 0.2rem;
+            overflow-wrap: anywhere;
+        }
+        .comic-header__uploader-label,
+        .comic-header__tip-note {
+            margin: 0;
+            color: #c4c4d0;
+            font-size: 0.8rem;
+        }
+        .comic-header__tip {
+            display: grid;
+            justify-items: start;
+            gap: 0.35rem;
+            max-width: 100%;
+        }
+        .comic-header__tip-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.55rem 0.8rem;
+            border: 1px solid #60508d;
+            border-radius: 9px;
+            background: #352957;
+            color: #f1eaff;
+            font: inherit;
+            font-size: 0.85rem;
+            text-align: left;
+            text-decoration: none;
+        }
+        .comic-header__tip-link svg {
+            width: 1rem;
+            height: 1rem;
+            flex-shrink: 0;
+        }
+        a.comic-header__tip-link:hover {
+            background: #49366e;
+        }
+        .comic-header__tip-link:disabled {
+            border-color: #484854;
+            background: #292932;
+            color: #c4c4d0;
+        }
+        .comic-header__tip-note a {
+            color: #ddd6fe;
+        }
+        .comic-header__tip-status {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.45rem;
+            padding: 0.45rem 0.6rem;
+            border: 1px solid #685234;
+            border-radius: 8px;
+            background: #31271c;
+            color: #ffdfaa;
+            line-height: 1.4;
+        }
+        .comic-header__tip-status svg {
+            width: 1rem;
+            height: 1rem;
+            flex-shrink: 0;
+        }
+        .comic-header__description {
+            max-width: 75ch;
+            margin: 0;
+            color: #dddde6;
+            font-size: 0.95rem;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
         }
         .comic-meta {
             margin-top: 10px;
@@ -54,27 +220,28 @@
             color: #7dd3fc;
             text-decoration: underline;
         }
-        h5.card-title {
-            color: white;
-        }
         .tags, .collections {
-            margin: 10px 0;
+            display: grid;
+            gap: 0.45rem;
         }
-        .tag-group {
-            margin: 6px 0;
+        .tag-group, .collections {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem 0.5rem;
         }
-        .tag-group strong {
-            margin-right: 6px;
-            font-size: 0.85em;
+        .tag-group strong, .collections strong {
+            color: #bcbcc9;
+            font-size: 0.8rem;
         }
         .tag, .collection {
             display: inline-block;
-            background-color: #444;
+            background-color: #30303a;
             color: #fff;
-            padding: 5px 10px;
-            margin: 3px;
-            border-radius: 5px;
-            font-size: 0.8em;
+            padding: 0.3rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            overflow-wrap: anywhere;
         }
         .comic-container {
             display: flex;
@@ -93,10 +260,18 @@
         /* ---------- Mobile ---------- */
         @media (max-width: 640px) {
             .comic-header {
-                padding: 16px 12px;
+                padding-bottom: 1rem;
             }
-            .comic-header h1 {
-                font-size: 1.35em;
+            .comic-header .engage-row {
+                position: relative;
+            }
+            .comic-header .dropdown {
+                position: static;
+            }
+            .comic-header .dropdown-panel {
+                min-width: min(220px, 100%);
+                max-width: min(320px, 100%);
+                box-sizing: border-box;
             }
             .comic-container {
                 padding: 12px 8px;
@@ -197,9 +372,10 @@
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            justify-content: center;
+            justify-content: flex-start;
             align-items: center;
-            margin-top: 12px;
+            padding-top: 1rem;
+            border-top: 1px solid #373741;
         }
         .engage-btn {
             background-color: rgba(50, 50, 50, 0.9);
@@ -335,6 +511,10 @@
         .dropdown-panel.hidden {
             display: none;
         }
+        .comic-header .dropdown-panel {
+            left: 0;
+            right: auto;
+        }
         .dropdown-panel label {
             display: flex;
             align-items: center;
@@ -388,103 +568,134 @@
     </div>
 </div>
 
-<div class="comic-header">
-    <h1>{{ $comic->title }}</h1>
-    @php
-        // Only whoever may open the comic gets here: the owner/admin
-        // previewing the queue, or a member inside the early access week.
-        $viewerIsOwnerOrAdmin = auth()->user()?->can('update', $comic) ?? false;
-    @endphp
-    @if ($comic->isExclusive())
-        <p style="display:inline-block;margin:10px 0 0;padding:6px 14px;border-radius:999px;background:#701a75;color:#f5d0fe;font-size:0.85em;">
-            🔒 Exclusivo para membros
-        </p>
-    @endif
-    @if ($comic->isScheduled() && $viewerIsOwnerOrAdmin)
-        <p style="display:inline-block;margin:10px 0 0;padding:6px 14px;border-radius:999px;background:#78350a;color:#fde68a;font-size:0.85em;">
-            ⏳ Agendado para {{ $comic->published_at->format('d/m/Y H:i') }} — visível só para você e admins
-        </p>
-    @elseif ($comic->isScheduled())
-        <p style="display:inline-block;margin:10px 0 0;padding:6px 14px;border-radius:999px;background:#0c4a6e;color:#bae6fd;font-size:0.85em;">
-            ⏳ Pré-estreia para membros - liberação pública em {{ $comic->published_at->format('d/m/Y H:i') }}
-        </p>
-    @endif
-    @if ($marketplaceListing = $comic->activeMarketplaceListing())
-        <a href="{{ $marketplaceListing->url() }}"
-           style="display:inline-block;margin:10px 0 0;padding:6px 14px;border-radius:999px;background:#78350f;color:#fde68a;font-size:0.85em;text-decoration:none;">
-            🏷️ À venda no Mercado — {{ $marketplaceListing->priceShort() }}
-        </a>
-    @endif
-    <div class="comic-meta">
-        <p>By {{ $comic->author ?? 'Unknown Author' }}</p>
-        @if ($comic->user)
-            <a href="{{ route('profile.public.show.username', ['username' => $comic->user->name]) }}">
-
-                <div class="uploader-info">
-                    <h5 class="card-title">{{ $comic->user->name }}</h5>
-                    <img 
-                        src="{{ $comic->user->avatar_image_path ? asset($comic->user->avatar_image_path) : Vite::asset('resources/images/default-avatar.svg') }}" 
-                        alt="{{ $comic->user->name }}'s avatar" 
-                        class="avatar-image"
-                        style="max-width: 100px; border-radius: 50%;"
-                    >
-                </div>
-            </a>
-        @else
-            <p>Uploaded By Unknown Uploader</p>
-        @endif
-        
-        <p>{!! \App\Support\DescriptionText::render($comic->description) !!}</p>
-        <p>Visualizações: {{ $comic->view_count }}</p>
-    </div>
-    @if($comic->tags->count())
-        <div class="tags">
-            @foreach($comic->tagsGroupedByCategory() as $groupLabel => $groupTags)
-                <div class="tag-group">
-                    <strong>{{ $groupLabel }}:</strong>
-                    @foreach($groupTags as $tag)
-                        @include('components.tag-pill', ['tag' => $tag, 'class' => 'tag'])
-                    @endforeach
-                </div>
-            @endforeach
-        </div>
-    @endif
-    @php($visibleCollections = $visibleCollections ?? $comic->collections)
-    @if($visibleCollections->count())
-        <div class="collections">
-            <strong>Collections:</strong>
-            @foreach($visibleCollections as $collection)
-                <span class="collection">{{ $collection->name }}</span>
-            @endforeach
-        </div>
-    @endif
-
-    <div class="engage-row">
-        @auth
-            @if (auth()->user()?->can('update', $comic))
-                <a class="engage-btn" href="{{ route('comics.edit', $comic->id) }}" title="Editar este comic">✎ Editar</a>
+<header class="comic-header" aria-labelledby="comic-title">
+    <div class="comic-header__inner">
+        @php
+            $viewerIsOwnerOrAdmin = auth()->user()?->can('update', $comic) ?? false;
+            $isScheduled = $comic->isScheduled();
+            $isExclusive = $comic->isExclusive();
+            $marketplaceListing = $comic->activeMarketplaceListing();
+            $tagGroups = $comic->tagsGroupedByCategory();
+        @endphp
+        <div class="comic-header__intro">
+            @if ($comic->image_path)
+                <img class="comic-header__cover" src="{{ $metaImage }}" alt="">
             @endif
-        @endauth
-        @auth
-            <button type="button" id="likeBtn" class="engage-btn {{ ($liked ?? false) ? 'active' : '' }}" title="Curtir este comic">
-                <span id="likeHeart">{{ ($liked ?? false) ? '♥' : '♡' }}</span>
-                <span id="likeCount">{{ $comic->liked_by_users_count ?? 0 }}</span>
-            </button>
-        @else
-            <a class="engage-btn" href="{{ route('login') }}" title="Entre para curtir">♡ <span>{{ $comic->liked_by_users_count ?? 0 }}</span></a>
-        @endauth
-        @auth
-            <button type="button" id="favBtn" class="engage-btn" title="Favoritar">★ Favorito</button>
-            <div class="dropdown">
-                <button type="button" id="collectionsBtn" class="engage-btn" title="Adicionar a uma coleção">＋ Coleções</button>
-                <div id="collectionsPanel" class="dropdown-panel hidden"></div>
+            <div class="comic-header__identity">
+                <p class="comic-header__eyebrow">Leitor de comics</p>
+                <h1 id="comic-title">{{ $comic->title }}</h1>
+                <p class="comic-header__credits">
+                    <span>Por {{ $comic->author ?? 'autor desconhecido' }}</span>
+                    <span>Visualizações: {{ $comic->view_count }}</span>
+                </p>
+                @if ($isExclusive || $isScheduled || $marketplaceListing)
+                    <div class="comic-header__badges">
+                        @if ($isExclusive)
+                            <span class="comic-header__badge">Exclusivo para membros</span>
+                        @endif
+                        @if ($isScheduled && $viewerIsOwnerOrAdmin)
+                            <span class="comic-header__badge comic-header__badge--schedule">
+                                Agendado para {{ $comic->published_at->format('d/m/Y H:i') }} — visível só para você e admins
+                            </span>
+                        @elseif ($isScheduled)
+                            <span class="comic-header__badge">
+                                Pré-estreia para {{ auth()->user()?->hasPremium() && config('premium.early_access') ? 'apoiadores premium' : 'membros' }}
+                                — liberação pública em {{ $comic->published_at->format('d/m/Y H:i') }}
+                            </span>
+                        @endif
+                        @if ($marketplaceListing)
+                            <a href="{{ $marketplaceListing->url() }}" class="comic-header__badge comic-header__badge--market">
+                                À venda no Mercado — {{ $marketplaceListing->priceShort() }}
+                            </a>
+                        @endif
+                    </div>
+                @endif
             </div>
-        @endauth
-        <button type="button" id="commentsBtn" class="engage-btn" title="Ler e escrever comentários">
-            Comentários (<span id="headerCommentCount">{{ $comic->comments_count ?? 0 }}</span>)
-        </button>
+        </div>
+
+        @if ($comic->user)
+            <div class="comic-header__uploader">
+                <a class="comic-header__profile" href="{{ route('profile.public.show.username', ['username' => $comic->user->name]) }}">
+                    <img src="{{ $comic->user->avatar_image_path ? asset($comic->user->avatar_image_path) : Vite::asset('resources/images/default-avatar.svg') }}" alt="">
+                    <span>
+                        <small class="comic-header__uploader-label">Publicado por</small>
+                        <strong>{{ $comic->user->name }}</strong>
+                    </span>
+                </a>
+                <div class="comic-header__tip">
+                    @if ($tipUnavailableReason)
+                        <button type="button" class="comic-header__tip-link" aria-describedby="uploader-tip-status" disabled>
+                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v10m2.5-8H11a1.5 1.5 0 0 0 0 3h2a1.5 1.5 0 0 1 0 3H9.5"/></svg>
+                            Enviar gorjeta para quem publicou
+                        </button>
+                        <p id="uploader-tip-status" class="comic-header__tip-note comic-header__tip-status">
+                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 11v5m0-8h.01"/></svg>
+                            <span>{{ $tipUnavailableReason }}</span>
+                        </p>
+                        @if (auth()->id() === $comic->user->id)
+                            <p class="comic-header__tip-note"><a href="{{ route('member.monetization') }}#gorjetas">Configurar recebimento no Meu painel</a></p>
+                        @endif
+                    @else
+                        <a href="{{ route('tips.show', $comic->user) }}" class="comic-header__tip-link">
+                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v10m2.5-8H11a1.5 1.5 0 0 0 0 3h2a1.5 1.5 0 0 1 0 3H9.5"/></svg>
+                            Enviar gorjeta para quem publicou
+                        </a>
+                    @endif
+                </div>
+            </div>
+        @else
+            <p class="comic-header__uploader-label">Publicador desconhecido</p>
+        @endif
+
+        @if ($comic->description)
+            <p class="comic-header__description">{!! \App\Support\DescriptionText::render($comic->description) !!}</p>
+        @endif
+
+        @if ($tagGroups->isNotEmpty())
+            <div class="tags">
+                @foreach ($tagGroups as $groupLabel => $groupTags)
+                    <div class="tag-group">
+                        <strong>{{ $groupLabel }}:</strong>
+                        @foreach ($groupTags as $tag)
+                            @include('components.tag-pill', ['tag' => $tag, 'class' => 'tag'])
+                        @endforeach
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if ($visibleCollections->isNotEmpty())
+            <div class="collections">
+                <strong>Coleções:</strong>
+                @foreach ($visibleCollections as $collection)
+                    <span class="collection">{{ $collection->name }}</span>
+                @endforeach
+            </div>
+        @endif
+
+        <div class="engage-row">
+            @auth
+                @if ($viewerIsOwnerOrAdmin)
+                    <a class="engage-btn" href="{{ route('comics.edit', $comic->id) }}" title="Editar este comic">✎ Editar</a>
+                @endif
+                <button type="button" id="likeBtn" class="engage-btn {{ ($liked ?? false) ? 'active' : '' }}" title="Curtir este comic">
+                    <span id="likeHeart">{{ ($liked ?? false) ? '♥' : '♡' }}</span>
+                    <span id="likeCount">{{ $comic->liked_by_users_count ?? 0 }}</span>
+                </button>
+                <button type="button" id="favBtn" class="engage-btn" title="Favoritar">★ Favorito</button>
+                <div class="dropdown">
+                    <button type="button" id="collectionsBtn" class="engage-btn" title="Adicionar a uma coleção">＋ Coleções</button>
+                    <div id="collectionsPanel" class="dropdown-panel hidden"></div>
+                </div>
+            @else
+                <a class="engage-btn" href="{{ route('login') }}" title="Entre para curtir">♡ <span>{{ $comic->liked_by_users_count ?? 0 }}</span></a>
+            @endauth
+            <button type="button" id="commentsBtn" class="engage-btn" title="Ler e escrever comentários">
+                Comentários (<span id="headerCommentCount">{{ $comic->comments_count ?? 0 }}</span>)
+            </button>
+        </div>
     </div>
-</div>
+</header>
 
 <div class="comic-container">
     @foreach ($comic->pages as $page)

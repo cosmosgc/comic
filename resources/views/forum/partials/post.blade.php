@@ -1,17 +1,22 @@
 @php
     $author = $post->author;
+    $showPremiumBadge = $author?->hasPremium() && $author->show_premium_badge;
     $avatar = $author?->avatar_image_path ? asset($author->avatar_image_path) : Vite::asset('resources/images/default-avatar.svg');
     $active = $viewerReactions[$post->id] ?? [];
     $isMod = $canModerate ?? false;
     $isOwner = auth()->check() && (int) $post->user_id === (int) auth()->id();
     $isThreadOwner = auth()->check() && (int) $thread->user_id === (int) auth()->id();
 @endphp
-<article id="post-{{ $post->id }}" class="px-4 py-4">
+<article id="post-{{ $post->id }}" @class(['px-4 py-4', 'premium-highlight bg-zinc-900/60' => $showPremiumBadge])>
     <div class="flex gap-3">
-        <img src="{{ $avatar }}" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover">
+        <img src="{{ $avatar }}" alt="" @class(['h-10 w-10 shrink-0 rounded-full object-cover', 'premium-avatar' => $showPremiumBadge])>
         <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                <a href="{{ route('profile.public.show.id', $post->user_id) }}" data-hovercard="{{ $author?->name }}" class="font-bold hover:underline">{{ $author?->name ?? 'Usuário removido' }}</a>
+                <a href="{{ route('profile.public.show.id', $post->user_id) }}" data-hovercard="{{ $author?->name }}"
+                   @class(['font-bold hover:underline', 'text-amber-100' => $showPremiumBadge])>{{ $author?->name ?? 'Usuário removido' }}</a>
+                @if ($showPremiumBadge)
+                    <x-premium-badge />
+                @endif
                 @if ($author)
                     <span class="text-xs text-zinc-500">{{ '@'.$author->handleName() }}</span>
                     @if ($badge = $author->topBadge())

@@ -52,6 +52,7 @@
             </a>
 
             <div class="hidden items-center gap-1 lg:flex">
+                @include('components.nav-donation-goal')
                 <a href="{{ route('marketplace.index') }}"
                    class="rounded-md px-3 py-2 text-sm font-medium transition-colors {{ request()->routeIs('marketplace.index') ? 'bg-zinc-900 text-amber-300' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100' }}">
                     Início

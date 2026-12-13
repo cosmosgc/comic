@@ -14,6 +14,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->validateCsrfTokens(except: [
+            'stripe/webhook',
+            'stripe/connect/webhook',
+            'stripe/connect/platform/webhook',
+            'stripe/connect/live/webhook',
+            'stripe/connect/live/platform/webhook',
+        ]);
         $middleware->alias([
             'track.views' => TrackPageView::class,
             'transfer.token' => TransferTokenMiddleware::class,

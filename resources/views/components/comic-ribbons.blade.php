@@ -6,7 +6,7 @@
                  by the horizontal list layout)
 
     "Em breve" and "Pré-estreia" are the same state seen from a different
-    viewer: members (and owners/admins) get the last week before release.
+    viewer: members get seven days; premium supporters get one month.
     Exclusive combines with either of them, plus "Novo" once released.
 --}}
 @php
@@ -14,7 +14,7 @@
     $viewer = auth()->user();
 
     $scheduled = $comic->isScheduled();
-    $earlyAccess = $scheduled && $viewer !== null && $comic->isInEarlyAccessWindow();
+    $earlyAccess = $scheduled && $comic->isInEarlyAccessWindow($viewer);
     $fresh = ! $scheduled && $comic->isNew();
 
     $pill = 'inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ring-1';
@@ -42,7 +42,7 @@
                     ? 'bg-sky-400/95 text-sky-950 ring-sky-200/50'
                     : 'bg-amber-400/95 text-amber-950 ring-amber-200/50' }}"
                   title="{{ $earlyAccess
-                    ? 'Pré-estreia para membros - liberação pública em '.$comic->published_at->format('d/m/Y H:i')
+                     ? 'Pré-estreia para '.($viewer->hasPremium() && config('premium.early_access') ? 'apoiadores premium' : 'membros').' - liberação pública em '.$comic->published_at->format('d/m/Y H:i')
                     : 'Ainda não lançado - lança em '.$comic->published_at->format('d/m/Y H:i') }}">
                 @if ($earlyAccess)
                     <svg class="{{ $icon }}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">

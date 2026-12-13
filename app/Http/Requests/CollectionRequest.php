@@ -30,6 +30,7 @@ class CollectionRequest extends FormRequest
             // collection behind.
             'comics' => 'nullable|array',
             'comics.*' => 'integer|exists:comics,id',
+            'premium_cover_comic_id' => 'nullable|integer|exists:comics,id',
         ];
     }
 }

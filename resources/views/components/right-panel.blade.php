@@ -40,7 +40,7 @@
             <ul class="space-y-3">
                 @foreach ($upcomingComics as $upcoming)
                     @php
-                        $isFarAhead = $upcoming->isFarAhead();
+                        $isFarAhead = $upcoming->isFarAhead() && ! $upcoming->isInEarlyAccessWindow(auth()->user());
                         $upcomingUrl = $upcoming->isVisibleTo(auth()->user())
                             ? route('comics.showBySlug', $upcoming->slug)
                             : route('comics.calendar');

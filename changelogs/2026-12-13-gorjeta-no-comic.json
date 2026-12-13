@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-13-gorjeta-no-comic",
+    "pr": null,
+    "title": "Gorjetas na página do comic",
+    "date": "2026-12-13",
+    "category": "Added",
+    "tags": ["comics", "gorjetas"],
+    "summary": "O botão de gorjeta aparece perto da conta que publicou o comic.",
+    "body": "Quando o recebimento está habilitado, o botão abre a página de gorjetas de quem fez a publicação. Visitantes entram na conta para continuar. Quando a gorjeta não pode ser enviada, o botão aparece desativado com uma explicação. A leitura continua gratuita."
+}

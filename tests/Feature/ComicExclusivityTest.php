@@ -82,6 +82,55 @@ class ComicExclusivityTest extends TestCase
         $this->get("/comics/id/{$comic->id}")->assertNotFound();
     }
 
+    public function test_premium_reads_a_comic_one_calendar_month_early_across_lists_reader_and_pages_api(): void
+    {
+        $this->travelTo('2026-01-31 10:00:00');
+        config(['premium.early_access' => true]);
+        $comic = Comic::factory()->create([
+            'title' => 'Pré-estreia premium XYZ',
+            'published_at' => '2026-02-28 10:00:00',
+        ]);
+        $premium = User::factory()->create(['premium_status' => 'active']);
+
+        $this->get("/comics/id/{$comic->id}")->assertNotFound();
+        $this->getJson("/api/comics/{$comic->id}/pages")->assertNotFound();
+        $this->get(route('comics.calendar'))->assertOk()->assertDontSee('Pré-estreia premium XYZ');
+
+        $this->actingAs(User::factory()->create())
+            ->get("/comics/{$comic->slug}")->assertNotFound();
+        $this->get('/comics/search?search=XYZ')->assertOk()->assertDontSee('Pré-estreia premium XYZ');
+
+        $this->actingAs($premium)->get('/')->assertOk()
+            ->assertSee('data-comic-card="'.$comic->id.'"', false)
+            ->assertSee('Pré-estreia premium XYZ')
+            ->assertSee('Pré-estreia');
+        $this->get('/comics/search?search=XYZ')->assertOk()->assertSee('Pré-estreia premium XYZ');
+        $this->get(route('comics.calendar'))->assertOk()->assertSee('Pré-estreia premium XYZ');
+        $this->get("/comics/id/{$comic->id}")->assertOk()->assertSee('Pré-estreia premium XYZ');
+        $this->get("/comics/{$comic->slug}")->assertOk();
+        $this->getJson("/api/comics/{$comic->id}/pages")->assertOk();
+        $this->getJson("/api/comics/{$comic->id}")->assertOk();
+    }
+
+    public function test_premium_window_stops_after_one_month_and_can_be_disabled_without_affecting_free_week(): void
+    {
+        $this->travelTo('2026-01-31 10:00:00');
+        config(['premium.early_access' => true]);
+        $premium = User::factory()->create(['premium_status' => 'active']);
+        $far = Comic::factory()->create(['title' => 'Ainda distante XYZ', 'published_at' => '2026-02-28 10:00:01']);
+        $free = Comic::factory()->create(['title' => 'Semana grátis XYZ', 'published_at' => now()->addDays(6)]);
+
+        $this->actingAs($premium)->get("/comics/id/{$far->id}")->assertNotFound();
+        $this->get('/comics/search?search=XYZ')->assertOk()->assertDontSee('Ainda distante XYZ');
+        $this->getJson("/api/comics/{$far->id}/pages")->assertNotFound();
+
+        config(['premium.early_access' => false]);
+        $withinMonth = Comic::factory()->create(['published_at' => now()->addDays(20)]);
+        $this->get("/comics/id/{$withinMonth->id}")->assertNotFound();
+        $this->get("/comics/id/{$free->id}")->assertOk();
+        $this->actingAs(User::factory()->create())->get("/comics/id/{$free->id}")->assertOk();
+    }
+
     public function test_home_list_caps_far_ahead_teasers_at_three_for_admins(): void
     {
         $admin = User::factory()->create(['admin_level' => 1]);

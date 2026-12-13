@@ -34,6 +34,7 @@
 
             <!-- Desktop Nav (from lg: below that the row does not fit) -->
             <div class="hidden items-center gap-4 lg:flex xl:gap-6">
+                @include('components.nav-donation-goal')
 
                 <!-- Search -->
                 <div class="relative w-56 xl:w-72">
@@ -102,9 +103,13 @@
                             role="menu"
                             class="absolute right-0 mt-2 w-48 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900 shadow-xl">
 
+                            <a href="{{ route('member.dashboard') }}" role="menuitem" class="dropdown-link">Meu painel</a>
                             <a href="{{ route('profile.show') }}" role="menuitem" class="dropdown-link">
                                 Perfil
                             </a>
+                            @if (config('premium.enabled') || Auth::user()->stripe_customer_id)
+                                <a href="{{ route('premium.index') }}" role="menuitem" class="dropdown-link">Apoiar o site</a>
+                            @endif
                             <a href="{{ route('bookmarks.index') }}" role="menuitem" class="dropdown-link">
                                 Salvos
                             </a>
@@ -190,7 +195,11 @@
                 @if (Auth::user()->admin_level >= 1)
                     <a href="{{ route('admin.dashboard') }}" class="mobile-link">Admin</a>
                 @endif
+                <a href="{{ route('member.dashboard') }}" class="mobile-link">Meu painel</a>
                 <a href="{{ route('profile.show') }}" class="mobile-link">Perfil</a>
+                @if (config('premium.enabled') || Auth::user()->stripe_customer_id)
+                    <a href="{{ route('premium.index') }}" class="mobile-link">Apoiar o site</a>
+                @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="mobile-link w-full text-left">Sair</button>
@@ -245,6 +254,7 @@
 </footer>
 
 <!-- Scripts -->
+    @unless (request()->routeIs('tips.guest-receipt'))
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             // Get the necessary data for analytics
@@ -314,6 +324,7 @@
         });
 
     </script>
+    @endunless
 
     <script>
     const BASE_URL = "{{ url('') }}";

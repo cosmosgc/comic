@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-meta-mensal-apoio-comunidade",
+    "pr": null,
+    "title": "Meta mensal inclui Premium e gorjetas",
+    "date": "2026-04-26",
+    "category": "Changed",
+    "tags": ["monetização", "gorjetas", "premium"],
+    "summary": "A barra mensal soma apoios avulsos, Premium e gorjetas confirmadas em produção.",
+    "body": "O total representa o apoio à comunidade, incluindo valores pagos diretamente aos criadores. Faturas antigas de assinatura entram na meta após a confirmação do ambiente pela conciliação da Stripe."
+}

@@ -133,8 +133,8 @@ class Comic extends Model
     /**
      * What $user may see in lists.
      *
-     * Everything released, plus - for signed-in members only - the last
-     * week before a comic's scheduled date (early access). Owners keep
+     * Everything released, plus early access for signed-in members (seven
+     * days, or one calendar month for premium supporters). Owners keep
      * their own whole queue and admins see every scheduled comic.
      * Exclusive comics stay listed for guests on purpose: they become
      * locked teaser cards (see isLockedFor) instead of disappearing.
@@ -149,7 +149,7 @@ class Comic extends Model
             return $query;
         }
 
-        $earlyAccessUntil = $user !== null ? now()->addDays(self::EARLY_ACCESS_DAYS) : null;
+        $earlyAccessUntil = self::earlyAccessUntil($user);
 
         return $query->where(function (Builder $inner) use ($user, $earlyAccessUntil) {
             $inner->whereNull('comics.published_at')
@@ -225,14 +225,26 @@ class Comic extends Model
         return (bool) ($this->is_exclusive ?? false);
     }
 
-    /**
-     * Scheduled for release within the members-only early access window
-     * (the last week before the comic goes public).
-     */
-    public function isInEarlyAccessWindow(): bool
+    public static function earlyAccessUntil(?User $user): ?Carbon
     {
-        return $this->isScheduled()
-            && $this->published_at->lessThanOrEqualTo(now()->addDays(self::EARLY_ACCESS_DAYS));
+        if ($user === null) {
+            return null;
+        }
+
+        return $user->hasPremium() && config('premium.early_access')
+            ? now()->addMonthNoOverflow()
+            : now()->addDays(self::EARLY_ACCESS_DAYS);
+    }
+
+    /**
+     * Scheduled for release within this member's early access window.
+     */
+    public function isInEarlyAccessWindow(?User $user): bool
+    {
+        $until = self::earlyAccessUntil($user);
+
+        return $until !== null && $this->isScheduled()
+            && $this->published_at->lessThanOrEqualTo($until);
     }
 
     /**
@@ -285,7 +297,7 @@ class Comic extends Model
             return false;
         }
 
-        return $this->isPublished() || ($user !== null && $this->isInEarlyAccessWindow());
+        return $this->isPublished() || $this->isInEarlyAccessWindow($user);
     }
 
     public function pages(): HasMany

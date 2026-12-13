@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminCreatorTipController;
 use App\Http\Controllers\AdminForumController;
 use App\Http\Controllers\AdminGamificationController;
 use App\Http\Controllers\AdminImportController;
 use App\Http\Controllers\AdminMarketplaceController;
+use App\Http\Controllers\AdminMonetizationController;
+use App\Http\Controllers\AdminPremiumController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -17,6 +20,7 @@ use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\ComicController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\CreatorTipController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\ForumController;
 use App\Http\Controllers\ForumPollController;
@@ -28,16 +32,65 @@ use App\Http\Controllers\LikeController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\MarketplaceListingController;
 use App\Http\Controllers\MarketplaceMessageController;
+use App\Http\Controllers\MemberDashboardController;
+use App\Http\Controllers\MemberMonetizationController;
 use App\Http\Controllers\MuteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\PremiumController;
+use App\Http\Controllers\PremiumGiftController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StripeConnectWebhookController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\AdminMiddleware;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ComicController::class, 'index'])->name('comics.index');
+Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
+Route::post('/stripe/connect/webhook', [StripeConnectWebhookController::class, 'connected'])->name('stripe.connect.webhook');
+Route::post('/stripe/connect/platform/webhook', [StripeConnectWebhookController::class, 'platform'])->name('stripe.connect.platform.webhook');
+Route::post('/stripe/connect/live/webhook', [StripeConnectWebhookController::class, 'liveConnected'])->name('stripe.connect.live.webhook');
+Route::post('/stripe/connect/live/platform/webhook', [StripeConnectWebhookController::class, 'livePlatform'])->name('stripe.connect.live.platform.webhook');
+
+Route::prefix('admin/gorjetas')->name('admin.creator-tips.')->middleware(['auth', AdminMiddleware::class])->group(function () {
+    Route::get('/', [AdminCreatorTipController::class, 'index'])->name('index');
+    Route::post('/', [AdminCreatorTipController::class, 'update'])->name('update');
+    Route::get('/relatorio', [AdminCreatorTipController::class, 'export'])->name('export');
+    Route::get('/relatorios', [AdminCreatorTipController::class, 'report'])->name('report');
+});
+
+Route::middleware('auth')->name('tips.')->group(function () {
+    Route::post('/painel/gorjetas/cadastro', [CreatorTipController::class, 'onboard'])->middleware('throttle:6,1')->name('onboarding');
+    Route::get('/painel/gorjetas/retorno', [CreatorTipController::class, 'onboardingReturn'])->middleware('throttle:12,1')->name('onboarding.return');
+    Route::post('/painel/gorjetas/preferencias', [CreatorTipController::class, 'preferences'])->middleware('throttle:12,1')->name('preferences');
+    Route::get('/gorjetas/status/{tip}', [CreatorTipController::class, 'status'])->whereUuid('tip')->name('status');
+});
+
+Route::name('tips.')->group(function () {
+    Route::get('/gorjetas/criador/{creator}', [CreatorTipController::class, 'show'])->name('show');
+    Route::post('/gorjetas/criador/{creator}', [CreatorTipController::class, 'store'])->middleware('throttle:6,1')->name('store');
+    Route::get('/gorjetas/recibo/{tip}', [CreatorTipController::class, 'guestReceipt'])->whereUuid('tip')->middleware('signed')->name('guest-receipt');
+});
+
+Route::middleware('auth')->prefix('premium')->name('premium.')->group(function () {
+    Route::get('/', [PremiumController::class, 'index'])->name('index');
+    Route::post('/checkout', [PremiumController::class, 'checkout'])->middleware('throttle:6,1')->name('checkout');
+    Route::post('/donate', [PremiumController::class, 'donate'])->middleware('throttle:6,1')->name('donate');
+    Route::post('/gifts/checkout', [PremiumGiftController::class, 'checkout'])->middleware('throttle:6,1')->name('gifts.checkout');
+    Route::post('/gifts/redeem', [PremiumGiftController::class, 'redeem'])->middleware('throttle:6,1')->name('gifts.redeem');
+    Route::post('/portal', [PremiumController::class, 'portal'])->middleware('throttle:6,1')->name('portal');
+});
+
+Route::prefix('admin/premium')->name('admin.premium.')->middleware(['auth', AdminMiddleware::class])->group(function () {
+    Route::get('/', [AdminPremiumController::class, 'index'])->name('index');
+    Route::post('/', [AdminPremiumController::class, 'update'])->name('update');
+    Route::post('/reconcile', [AdminPremiumController::class, 'reconcile'])->middleware('throttle:10,1')->name('reconcile');
+});
+
+Route::get('/admin/monetizacao', AdminMonetizationController::class)
+    ->middleware(['auth', AdminMiddleware::class])->name('admin.monetization');
 
 Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->controller(AdminController::class)->group(function () {
     Route::get('/', 'users')->name('admin.users.index');
@@ -244,6 +297,8 @@ Route::get('password/reset/{token}', [ResetPasswordController::class, 'showReset
 Route::post('password/reset', [ResetPasswordController::class, 'reset'])->name('password.update');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/painel', MemberDashboardController::class)->name('member.dashboard');
+    Route::get('/painel/monetizacao', MemberMonetizationController::class)->name('member.monetization');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');

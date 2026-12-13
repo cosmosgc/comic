@@ -18,11 +18,16 @@
 
     <div class="divide-y divide-zinc-800 overflow-hidden rounded-xl border border-zinc-800">
         @forelse ($threads as $thread)
+            @php($showPremiumBadge = $thread->author?->hasPremium() && $thread->author->show_premium_badge)
             <a href="{{ route('forum.thread', ['categorySlug' => $thread->category?->slug, 'threadSlug' => $thread->slug]) }}"
-               class="block px-4 py-3 transition hover:bg-zinc-900/40">
+               @class(['block px-4 py-3 transition hover:bg-zinc-900/40', 'premium-highlight' => $showPremiumBadge])>
                 <p class="font-semibold">{{ $thread->title }}</p>
-                <p class="mt-0.5 text-xs text-zinc-400">
-                    em {{ $thread->category?->name }} · por {{ $thread->author?->name ?? 'Usuário' }} · {{ $thread->created_at->diffForHumans() }}
+                <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-400">
+                    <span>em {{ $thread->category?->name }} · por {{ $thread->author?->name ?? 'Usuário' }}</span>
+                    @if ($showPremiumBadge)
+                        <x-premium-badge compact />
+                    @endif
+                    <span>· {{ $thread->created_at->diffForHumans() }}</span>
                 </p>
             </a>
         @empty

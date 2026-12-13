@@ -117,14 +117,17 @@
                 </div>
                 <div>
                     <label for="thread-banner" class="mb-1 block text-xs font-semibold text-zinc-400">Banner do tópico (opcional)</label>
-                    <input id="thread-banner" type="file" name="banner" accept="image/*" class="block w-full text-xs text-zinc-400">
+                    @if (! config('premium.enabled') || ! config('premium.forum_banners') || auth()->user()->hasPremium())
+                        <input id="thread-banner" type="file" name="banner" accept="image/*" class="block w-full text-xs text-zinc-400">
+                    @else
+                        <a href="{{ route('premium.index') }}" class="text-xs text-indigo-300 hover:underline">Enviar banner é opcional para apoiadores premium.</a>
+                    @endif
                     <img id="thread-banner-preview" alt="Prévia do banner do tópico"
                          class="mt-2 hidden h-28 w-full max-w-md rounded-lg border border-zinc-800 object-cover">
                     <x-banner-crop preview-id="thread-banner-preview"
                                    :x="old('banner_position_x', 50)"
                                    :y="old('banner_position_y', 50)" />
-                    {{-- Premium (coming soon): custom topic banners will be a paid feature. Public for now. --}}
-                    <p class="mt-1 text-[11px] text-zinc-500">Imagem de fundo atrás do título, com degradê horizontal. Recurso público por enquanto.</p>
+                    <p class="mt-1 text-[11px] text-zinc-500">Imagem de fundo atrás do título, com degradê horizontal.</p>
                 </div>
                 @if ($errors->any())
                     <p class="text-xs text-rose-400">{{ $errors->first() }}</p>
@@ -153,8 +156,10 @@
     <div class="overflow-hidden rounded-xl border border-zinc-800">
         <div class="divide-y divide-zinc-800">
             @forelse ($threads as $thread)
-                <div class="flex items-start gap-3 px-4 py-3 transition hover:bg-zinc-900/40">
-                    <img src="{{ $thread->author?->avatar_image_path ? asset($thread->author->avatar_image_path) : Vite::asset('resources/images/default-avatar.svg') }}" alt="" class="h-9 w-9 shrink-0 rounded-full object-cover">
+                @php($showPremiumBadge = $thread->author?->hasPremium() && $thread->author->show_premium_badge)
+                <div @class(['flex items-start gap-3 px-4 py-3 transition hover:bg-zinc-900/40', 'premium-highlight' => $showPremiumBadge])>
+                    <img src="{{ $thread->author?->avatar_image_path ? asset($thread->author->avatar_image_path) : Vite::asset('resources/images/default-avatar.svg') }}"
+                         alt="" @class(['h-9 w-9 shrink-0 rounded-full object-cover', 'premium-avatar' => $showPremiumBadge])>
                     <div class="min-w-0 flex-1">
                         <a href="{{ route('forum.thread', ['categorySlug' => $category->slug, 'threadSlug' => $thread->slug]) }}"
                            class="font-semibold hover:underline">
@@ -163,10 +168,13 @@
                             @if ($thread->isSolved())<span class="mr-1" title="Resolvido">✅</span>@endif
                             {{ $thread->title }}
                         </a>
-                        <p class="mt-0.5 text-xs text-zinc-400">
-                            por
-                            <a href="{{ route('profile.public.show.id', $thread->user_id) }}" data-hovercard="{{ $thread->author?->name }}" class="font-medium text-zinc-300 hover:underline">{{ $thread->author?->name ?? 'Usuário' }}</a>
-                            · {{ $thread->created_at->diffForHumans() }}
+                        <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-400">
+                            <span>por <a href="{{ route('profile.public.show.id', $thread->user_id) }}" data-hovercard="{{ $thread->author?->name }}"
+                                         class="font-medium hover:underline {{ $showPremiumBadge ? 'text-amber-100' : 'text-zinc-300' }}">{{ $thread->author?->name ?? 'Usuário' }}</a></span>
+                            @if ($showPremiumBadge)
+                                <x-premium-badge compact />
+                            @endif
+                            <span>· {{ $thread->created_at->diffForHumans() }}</span>
                             @if ($thread->tags->isNotEmpty())
                                 @foreach ($thread->tags as $tagItem)
                                     <a href="{{ route('forum.category', ['categorySlug' => $category->slug, 'tag' => $tagItem->slug]) }}" class="ml-1 rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] hover:bg-zinc-700">#{{ $tagItem->name }}</a>

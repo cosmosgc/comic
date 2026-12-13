@@ -4,6 +4,7 @@
 @php
     $openingPost = $posts->first();
     $previewAttachment = $openingPost?->attachments->first(fn ($attachment) => $attachment->isImage());
+    $showThreadPremiumBadge = $thread->author?->hasPremium() && $thread->author->show_premium_badge;
 @endphp
 @section('meta_description', \Illuminate\Support\Str::limit(
     strip_tags($posts->first()?->body ?: 'Discussão no fórum da comunidade.'),
@@ -22,7 +23,12 @@
     </nav>
 
     @php($bannerUrl = $thread->bannerUrl())
-    <header @class(['mb-4', 'relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/60 px-5 py-6 sm:px-6' => $bannerUrl])>
+    <header @class([
+        'mb-4',
+        'relative overflow-hidden rounded-2xl border bg-zinc-900/60 px-5 py-6 sm:px-6' => $bannerUrl || $showThreadPremiumBadge,
+        'border-zinc-800' => $bannerUrl && ! $showThreadPremiumBadge,
+        'premium-highlight border-amber-400/40' => $showThreadPremiumBadge,
+    ])>
         @if ($bannerUrl)
             {{-- Topic banner behind the header, fading out horizontally. --}}
             <img src="{{ $bannerUrl }}" alt="Banner do tópico {{ $thread->title }}" id="thread-banner-hero"
@@ -38,6 +44,9 @@
                 {{ $thread->title }}
             </h1>
             <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                @if ($showThreadPremiumBadge)
+                    <x-premium-badge />
+                @endif
                 <span class="rounded-full border border-zinc-700 px-2 py-0.5">{{ $thread->isPoll() ? 'Enquete' : ($thread->isQuestion() ? 'Pergunta' : 'Discussão') }}</span>
                 <span>{{ $thread->view_count }} visualizações</span>
                 <span>{{ $thread->reply_count }} respostas</span>
@@ -77,12 +86,10 @@
     </div>
 
     @if ($canEditThread)
-        {{-- Premium (coming soon): custom topic banners will be a paid feature. Public for now. --}}
         <details class="mb-4 rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3">
             <summary class="cursor-pointer text-xs font-semibold text-zinc-400">Banner do tópico</summary>
             <p class="mt-2 text-xs text-zinc-500">
-                A imagem aparece atrás do título, com um degradê horizontal. Recurso público por enquanto —
-                em breve os banners personalizados serão um recurso premium.
+                A imagem aparece atrás do título, com um degradê horizontal.
             </p>
             <form method="POST" action="{{ route('forum.threads.update', $thread) }}" enctype="multipart/form-data" class="mt-3 space-y-3">
                 @csrf
@@ -91,7 +98,11 @@
                      @class(['h-28 w-full max-w-md rounded-lg border border-zinc-800 object-cover', 'hidden' => ! $thread->banner_image_path])
                      style="object-position: {{ $thread->bannerPosition() }};">
                 <div class="flex flex-wrap items-center gap-3">
-                    <input id="thread-banner-input" type="file" name="banner" accept="image/*" class="text-xs text-zinc-400">
+                    @if (! config('premium.enabled') || ! config('premium.forum_banners') || auth()->user()->hasPremium())
+                        <input id="thread-banner-input" type="file" name="banner" accept="image/*" class="text-xs text-zinc-400">
+                    @else
+                        <a href="{{ route('premium.index') }}" class="text-xs text-indigo-300 hover:underline">Novos banners são opcionais para apoiadores premium.</a>
+                    @endif
                     <button type="submit" class="rounded-full bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-indigo-500">Salvar banner</button>
                     @if ($thread->banner_image_path)
                         <label class="inline-flex items-center gap-2 text-xs text-zinc-400">

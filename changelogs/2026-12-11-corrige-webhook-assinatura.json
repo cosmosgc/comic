@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-11-corrige-webhook-assinatura",
+    "pr": null,
+    "title": "Correção na confirmação do checkout de assinaturas",
+    "date": "2026-12-11",
+    "category": "Fixed",
+    "tags": ["premium", "stripe"],
+    "summary": "O webhook deixa de rejeitar eventos de conclusão do checkout de assinaturas.",
+    "body": "O site confirma o recebimento do evento de conclusão do checkout sem registrar a assinatura como pagamento avulso. O acesso premium e a conciliação financeira continuam sendo tratados pelos eventos de assinatura e de fatura da Stripe."
+}

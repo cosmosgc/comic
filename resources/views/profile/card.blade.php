@@ -2,23 +2,38 @@
      Expects $user. Set $showEdit to show the Edit button (own profile). --}}
 @php($bannerUrl = $user->banner_image_path ? asset($user->banner_image_path) : null)
 @php($avatarUrl = $user->avatar_image_path ? asset($user->avatar_image_path) : Vite::asset('resources/images/default-avatar.svg'))
+@php($theme = config('premium.themes.'.$user->profileTheme(), config('premium.themes.classic')))
+@php($frame = config('premium.frames.'.$user->profileFrame(), config('premium.frames.none')))
+@php($accent = config('premium.accents.'.$user->profileAccent(), config('premium.accents.default')))
+@php($showPremiumBadge = $user->hasPremium() && $user->show_premium_badge)
 
-<div class="mb-8 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-lg">
+<div @class([
+    'mb-8 overflow-hidden rounded-2xl border bg-zinc-900 shadow-lg',
+    'premium-highlight border-amber-400/40 shadow-amber-950/40' => $showPremiumBadge,
+    $theme['border'] => ! $showPremiumBadge,
+])>
     {{-- Banner --}}
-    <div class="relative h-36 bg-gradient-to-r from-indigo-900 via-zinc-900 to-zinc-900 sm:h-48">
+    <div class="relative h-36 bg-gradient-to-r {{ $theme['banner'] }} sm:h-48">
         @if ($bannerUrl)
             <img src="{{ $bannerUrl }}" alt="Banner do perfil de {{ $user->name }}"
                  class="absolute inset-0 h-full w-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/20 to-transparent"></div>
+        @endif
+        @if ($showPremiumBadge)
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,191,36,.42),transparent_65%)]"></div>
+            <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-transparent via-amber-300/70 to-transparent"></div>
         @endif
     </div>
 
     <div class="flex flex-col items-center px-6 pb-6 text-center">
         <img src="{{ $avatarUrl }}"
              alt="Avatar de {{ $user->name }}"
-             class="relative z-10 -mt-12 h-24 w-24 rounded-full border-4 border-zinc-900 object-cover shadow-lg">
+             class="relative z-10 -mt-12 h-24 w-24 rounded-full border-4 {{ $frame['class'] }} object-cover shadow-lg {{ $showPremiumBadge ? 'premium-avatar' : '' }}">
 
-        <h2 class="mt-3 text-xl font-semibold">{{ $user->name }}</h2>
+        <h2 class="mt-3 max-w-full break-words {{ $showPremiumBadge ? 'text-2xl font-extrabold tracking-tight sm:text-3xl' : 'text-xl font-semibold' }} {{ $accent['class'] ?: $theme['accent'] }}">{{ $user->name }}</h2>
+        @if ($showPremiumBadge)
+            <x-premium-badge class="mt-2" />
+        @endif
 
         @php($progress = $user->levelProgress())
         <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
@@ -48,6 +63,10 @@
         <p class="mt-2 max-w-xl text-sm text-zinc-400">
             {{ $user->bio ?? 'Sem bio disponível' }}
         </p>
+
+        @if ($canTip ?? false)
+            <a href="{{ route('tips.show', $user) }}" class="btn-outline mt-4">Enviar gorjeta</a>
+        @endif
 
         @php($featured = $user->featuredBadges())
         @if ($featured->isNotEmpty())

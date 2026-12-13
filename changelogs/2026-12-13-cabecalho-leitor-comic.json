@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-13-cabecalho-leitor-comic",
+    "pr": null,
+    "title": "Novo cabeçalho do leitor de comics",
+    "date": "2026-12-13",
+    "category": "Changed",
+    "tags": ["comics", "leitura"],
+    "summary": "A página de leitura reorganiza capa, título, informações da publicação e ações.",
+    "body": "O cabeçalho se adapta a telas menores, destaca quem publicou e mantém a gorjeta ao lado dessa conta. Tags, coleções, favoritos e comentários continuam disponíveis na página de leitura."
+}

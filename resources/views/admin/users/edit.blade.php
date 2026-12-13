@@ -25,6 +25,17 @@
                 </div>
 
                 <div>
+                    <label for="admin_level" class="admin-label">Papel</label>
+                    <select name="admin_level" id="admin_level" class="admin-input" required>
+                        <option value="0" @selected((int) old('admin_level', $user->admin_level) === 0)>Usuário</option>
+                        <option value="1" @selected((int) old('admin_level', $user->admin_level) >= 1)>Admin</option>
+                    </select>
+                    @error('admin_level')
+                        <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
                     <label for="password" class="admin-label">Senha <span class="admin-muted">(deixe em branco para manter)</span></label>
                     <input type="password" name="password" id="password" class="admin-input">
                 </div>

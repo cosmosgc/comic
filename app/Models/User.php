@@ -38,6 +38,11 @@ class User extends Authenticatable
         'current_streak',
         'longest_streak',
         'showcase_badges',
+        'profile_theme',
+        'profile_frame',
+        'profile_accent',
+        'show_premium_badge',
+        'premium_marketing_emails',
     ];
 
     /**
@@ -55,6 +60,10 @@ class User extends Authenticatable
             'password' => 'hashed',
             'last_active_on' => 'date',
             'showcase_badges' => 'array',
+            'premium_gift_expires_at' => 'datetime',
+            'stripe_checkout_attempt' => 'array',
+            'show_premium_badge' => 'boolean',
+            'premium_marketing_emails' => 'boolean',
         ];
     }
 
@@ -66,6 +75,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'stripe_checkout_attempt',
     ];
 
     public function comics(): HasMany
@@ -342,5 +352,32 @@ class User extends Authenticatable
     public function levelProgress(): array
     {
         return Gamification::progress($this);
+    }
+
+    public function hasPremium(): bool
+    {
+        return in_array($this->premium_status, ['active', 'trialing'], true)
+            || ($this->premium_gift_expires_at?->isFuture() ?? false);
+    }
+
+    public function profileFrame(): string
+    {
+        return $this->hasPremium() && array_key_exists((string) $this->profile_frame, config('premium.frames', []))
+            ? (string) $this->profile_frame : 'none';
+    }
+
+    public function profileAccent(): string
+    {
+        return $this->hasPremium() && array_key_exists((string) $this->profile_accent, config('premium.accents', []))
+            ? (string) $this->profile_accent : 'default';
+    }
+
+    public function profileTheme(): string
+    {
+        $theme = $this->profile_theme ?: 'classic';
+
+        return $this->hasPremium() && config('premium.profile_themes') && array_key_exists($theme, config('premium.themes', []))
+            ? $theme
+            : 'classic';
     }
 }

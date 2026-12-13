@@ -14,8 +14,9 @@
 
         @forelse ($scheduledComics as $comic)
             @php
-                $isFarAhead = $comic->isFarAhead();
-                $canRead = $comic->isVisibleTo(auth()->user());
+                $viewer = auth()->user();
+                $isFarAhead = $comic->isFarAhead() && ! $comic->isInEarlyAccessWindow($viewer);
+                $canRead = $comic->isVisibleTo($viewer);
             @endphp
 
             <article class="mb-3 flex gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-3 shadow-sm sm:p-4">

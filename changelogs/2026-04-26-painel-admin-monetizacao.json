@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-painel-admin-monetizacao",
+    "pr": null,
+    "title": "Painel de monetização no admin",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["admin", "monetização", "stripe"],
+    "summary": "A administração pode consultar as métricas mensais de apoio ao site e gorjetas aos criadores em uma página.",
+    "body": "O painel discrimina assinaturas Premium, apoios avulsos e presentes por moeda. Nas gorjetas, separa produção e sandbox e destaca a comissão do site após devoluções."
+}

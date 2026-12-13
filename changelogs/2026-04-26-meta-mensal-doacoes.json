@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-meta-mensal-doacoes",
+    "pr": null,
+    "title": "Meta mensal de doações na navegação",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["doações", "monetização", "navegação"],
+    "summary": "A navegação desktop pode mostrar o progresso da meta mensal de doações ao site.",
+    "body": "A meta é configurável no admin. O progresso soma apoios avulsos confirmados em produção no mês atual e usa um cache curto no servidor."
+}

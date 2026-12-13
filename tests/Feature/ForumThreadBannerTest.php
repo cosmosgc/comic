@@ -62,6 +62,26 @@ class ForumThreadBannerTest extends TestCase
         @unlink(public_path($path));
     }
 
+    public function test_configured_premium_barrier_only_restricts_new_banner_uploads(): void
+    {
+        config(['premium.enabled' => true, 'premium.forum_banners' => true]);
+        $owner = User::factory()->create();
+        $board = ForumCategory::factory()->board()->create();
+        $thread = ForumThread::factory()->create(['user_id' => $owner->id]);
+
+        $this->actingAs($owner)->post('/forum/'.$board->slug, [
+            'title' => 'Tópico gratuito', 'body' => 'Conteúdo', 'banner' => UploadedFile::fake()->image('capa.jpg'),
+        ])->assertForbidden();
+        $this->put('/forum/threads/'.$thread->id, [
+            'banner' => UploadedFile::fake()->image('capa.jpg'),
+        ])->assertForbidden();
+        $this->put('/forum/threads/'.$thread->id, [
+            'banner_position_x' => 30,
+        ])->assertRedirect();
+        $this->assertSame(30, $thread->fresh()->banner_position_x);
+        $this->assertNull($thread->fresh()->banner_image_path);
+    }
+
     public function test_thread_owner_can_change_the_banner_focal_point(): void
     {
         $owner = User::factory()->create();

@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-13-gorjetas-stripe-connect",
+    "pr": null,
+    "title": "Gorjetas opcionais para criadores",
+    "date": "2026-12-13",
+    "category": "Added",
+    "tags": ["gorjetas", "stripe"],
+    "summary": "O Stripe Connect permite apoiar criadores brasileiros por cobrança direta, com valores informados antes do pagamento.",
+    "body": "Criadores podem se cadastrar pela Stripe em Meu painel e pausar o recebimento. O checkout mostra a comissão do site e a estimativa de tarifa da Stripe. O painel registra as gorjetas confirmadas e acompanha estornos e contestações. A função vem desativada e a leitura continua gratuita."
+}

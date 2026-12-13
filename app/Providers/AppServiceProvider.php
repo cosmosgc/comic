@@ -6,11 +6,13 @@ use App\Listeners\LogUserLogin;
 use App\Models\EhImportSetting;
 use App\Models\ForumSetting;
 use App\Models\GamificationSetting;
+use App\Models\PremiumSetting;
 use App\Services\ChangelogReader;
 use App\Services\ChangelogWriter;
 use App\Services\Deploy\FtpDeployer;
 use App\Services\Deploy\ProjectVerifier;
 use App\Support\Marketplace;
+use App\View\Composers\DonationGoalComposer;
 use App\View\Composers\NotificationComposer;
 use App\View\Composers\SidebarComposer;
 use Illuminate\Auth\Events\Login;
@@ -62,11 +64,13 @@ class AppServiceProvider extends ServiceProvider
             ['layouts.app', 'layouts.forum-layout', 'layouts.marketplace-layout'],
             NotificationComposer::class
         );
+        View::composer('components.nav-donation-goal', DonationGoalComposer::class);
 
         $this->overlayImportSettings();
         $this->overlayGamificationSettings();
         $this->overlayForumSettings();
         $this->overlayMarketplaceSettings();
+        $this->overlayPremiumSettings();
     }
 
     /**
@@ -148,6 +152,21 @@ class AppServiceProvider extends ServiceProvider
             Marketplace::applySettings();
         } catch (\Throwable) {
             // Booting (e.g. migrate) without the table: keep file defaults.
+        }
+    }
+
+    protected function overlayPremiumSettings(): void
+    {
+        if ($this->app->environment('testing')) {
+            return;
+        }
+
+        try {
+            if (Schema::hasTable('premium_settings')) {
+                PremiumSetting::applyToConfig();
+            }
+        } catch (\Throwable) {
+            // Before migrations, keep the environment defaults.
         }
     }
 }

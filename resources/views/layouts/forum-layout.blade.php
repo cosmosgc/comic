@@ -46,6 +46,7 @@
 
             {{-- Desktop nav (from lg: below that the row does not fit) --}}
             <div class="hidden items-center gap-1 lg:flex">
+                @include('components.nav-donation-goal')
                 <a href="{{ route('forum.index') }}"
                    class="rounded-lg px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('forum.index') ? 'bg-violet-600/20 text-violet-200' : 'text-zinc-300 hover:bg-zinc-900 hover:text-white' }}">
                     Início
@@ -79,6 +80,7 @@
                         </button>
                         <div x-show="userOpen" x-transition @click.outside="userOpen = false" x-cloak role="menu"
                              class="absolute right-0 mt-2 w-48 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900 shadow-xl">
+                            <a href="{{ route('member.dashboard') }}" role="menuitem" class="dropdown-link">Meu painel</a>
                             <a href="{{ route('profile.show') }}" role="menuitem" class="dropdown-link">Perfil</a>
                             @if (Auth::user()->admin_level >= 1)
                                 <a href="{{ route('admin.forum.dashboard') }}" role="menuitem" class="dropdown-link">Admin do fórum</a>
@@ -111,6 +113,7 @@
             <a href="{{ route('forum.search') }}" class="mobile-link">Buscar</a>
             @auth
                 <a href="{{ route('forum.unread') }}" class="mobile-link">Não lidos</a>
+                <a href="{{ route('member.dashboard') }}" class="mobile-link">Meu painel</a>
                 <a href="{{ route('profile.show') }}" class="mobile-link">Perfil</a>
                 @if (Auth::user()->admin_level >= 1)
                     <a href="{{ route('admin.forum.dashboard') }}" class="mobile-link">Admin do fórum</a>

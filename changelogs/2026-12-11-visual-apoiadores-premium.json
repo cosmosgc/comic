@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-11-visual-apoiadores-premium",
+    "pr": null,
+    "title": "Novo visual para apoiadores premium",
+    "date": "2026-12-11",
+    "category": "Changed",
+    "tags": ["premium", "perfil", "comunidade", "comics", "fórum"],
+    "summary": "O visual premium agora aparece no perfil, nos posts, no fórum e nos cards de comics.",
+    "body": "Apoiadores ganham um selo dourado e detalhes de cor em seus perfis, posts, tópicos e respostas do fórum e cards de comics. O perfil mantém o banner e as cores escolhidas pelo usuário. O destaque pode ser ocultado em Editar perfil e não altera a ordem das publicações nem as regras de leitura."
+}

@@ -7,6 +7,7 @@ use App\Models\Collection;
 use App\Models\Post;
 use App\Models\User;
 use App\Models\UserContactMethod;
+use App\Services\StripeConnect;
 use App\Support\ContactMethod;
 use App\Support\ImageStore;
 use App\Support\Marketplace;
@@ -166,10 +167,13 @@ class ProfileController extends Controller
                 ->get();
         }
 
+        $stripe = app(StripeConnect::class);
+        $canTip = Auth::id() !== $user->id && $stripe->available(Auth::user()) && $stripe->canReceive($user);
+
         return view('profile.public', compact(
             'user', 'comics', 'likedPosts', 'likedPostIds', 'showLikes', 'likesTab', 'collectionsTab', 'collections',
             'likedComicIds', 'followsTab', 'followers', 'following', 'followersCount', 'followingCount', 'bookmarkedPostIds',
-            'canMute', 'isMuted', 'marketplaceListings'
+            'canMute', 'isMuted', 'marketplaceListings', 'canTip'
         ));
     }
 
@@ -267,6 +271,26 @@ class ProfileController extends Controller
             $user->links = $request->input('links') ?: []; // Store links as an array
             $user->show_liked_posts = $request->boolean('show_liked_posts');
             $user->forum_digest = $request->boolean('forum_digest');
+
+            if ($request->filled('profile_theme')) {
+                $theme = $request->input('profile_theme');
+                abort_unless($theme === 'classic' || ($user->hasPremium() && config('premium.profile_themes')), 403);
+                $user->profile_theme = $theme;
+            }
+            if ($request->filled('profile_frame')) {
+                abort_unless($request->input('profile_frame') === 'none' || $user->hasPremium(), 403);
+                $user->profile_frame = $request->input('profile_frame');
+            }
+            if ($request->filled('profile_accent')) {
+                abort_unless($request->input('profile_accent') === 'default' || $user->hasPremium(), 403);
+                $user->profile_accent = $request->input('profile_accent');
+            }
+            if ($request->exists('show_premium_badge')) {
+                $user->show_premium_badge = $request->boolean('show_premium_badge');
+            }
+            if ($request->exists('premium_marketing_emails')) {
+                $user->premium_marketing_emails = $request->boolean('premium_marketing_emails');
+            }
 
             // Featured badges: keep only badges the user actually earned,
             // most featured first, capped at the configured limit.

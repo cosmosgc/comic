@@ -93,6 +93,34 @@ class ForumTest extends TestCase
         $this->assertSame(1, (int) $thread->fresh()->reply_count);
     }
 
+    public function test_forum_topics_and_posts_respect_each_authors_premium_badge_preference(): void
+    {
+        $author = User::factory()->create(['premium_status' => 'active', 'show_premium_badge' => true]);
+        $replier = User::factory()->create(['premium_status' => 'active', 'show_premium_badge' => true]);
+        $thread = ForumThread::factory()->create(['user_id' => $author->id, 'title' => 'Quadrinhos favoritos']);
+        ForumPost::factory()->create(['forum_thread_id' => $thread->id, 'user_id' => $author->id, 'position' => 1]);
+        ForumPost::factory()->create(['forum_thread_id' => $thread->id, 'user_id' => $replier->id, 'position' => 2]);
+        $categoryUrl = route('forum.category', ['categorySlug' => $thread->category->slug]);
+        $threadUrl = route('forum.thread', ['categorySlug' => $thread->category->slug, 'threadSlug' => $thread->slug]);
+        $searchUrl = route('forum.search', ['q' => 'Quadrinhos favoritos']);
+        $badge = 'title="Apoiador premium"';
+
+        $this->get($categoryUrl)->assertOk()->assertSee($badge, false);
+        $this->get($searchUrl)->assertOk()->assertSee($badge, false);
+        $response = $this->get($threadUrl)->assertOk();
+        $this->assertSame(3, substr_count($response->getContent(), $badge));
+
+        $author->update(['show_premium_badge' => false]);
+
+        $this->get($categoryUrl)->assertOk()->assertDontSee($badge, false);
+        $this->get($searchUrl)->assertOk()->assertDontSee($badge, false);
+        $response = $this->get($threadUrl)->assertOk();
+        $this->assertSame(1, substr_count($response->getContent(), $badge));
+
+        $replier->update(['show_premium_badge' => false]);
+        $this->get($threadUrl)->assertOk()->assertDontSee($badge, false)->assertDontSee('premium-highlight');
+    }
+
     public function test_non_owner_cannot_edit_a_post(): void
     {
         $post = ForumPost::factory()->create();

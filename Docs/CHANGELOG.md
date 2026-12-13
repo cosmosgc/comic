@@ -27,12 +27,34 @@ Example:
 
 ## [Unreleased]
 
+### Changed
+- A meta mensal de apoio inclui assinaturas e presentes Premium, além de gorjetas a criadores e apoios avulsos.
+- O cabeçalho do leitor foi redesenhado para destacar capa, título e publicador, com gorjetas e ações de leitura mais fáceis de encontrar.
+- Apoiadores premium ganham selo dourado e destaque visual no perfil, nos posts, no fórum e nos cards de comics, com opção de ocultar o destaque no perfil.
+
 ### Fixed
+- O webhook da Stripe confirma a entrega de eventos de conclusão do checkout de assinatura sem tratá-los como pagamentos avulsos.
+- O Premium reaproveita o checkout da assinatura para evitar cobranças duplicadas. Faturas que chegam antes do vínculo da assinatura podem ser reenviadas automaticamente pela Stripe.
 - Descrições de comics bloqueados para visitantes mostram links como texto simples nos layouts de grade e lista da home
 - **Importação — títulos longos na fila**: galerias com títulos acima de 255 caracteres (nome japonês + tradução) não falham mais ao criar o comic; o título e o autor são cortados no limite da coluna e o slug reserva espaço para o sufixo de duplicatas
 - **Importação — o site não congela mais entre imagens**: as pausas anti-bloqueio saíram de dentro da requisição PHP e passaram a ser feitas pelo navegador entre os lotes; com um único worker PHP (nginx + um `php-cgi`), o site volta a responder durante a importação
 
 ### Added
+- A navegação desktop exibe uma barra de meta mensal de doações ao site, configurável no admin.
+- O admin ganhou um painel mensal de monetização com assinaturas, apoios avulsos, presentes e comissões de gorjetas.
+- Leitores podem escolher um valor de gorjeta em reais e revisar a comissão e a tarifa estimada antes de pagar.
+- Visitantes podem enviar gorjetas sem cadastro. Meu painel ganhou a guia Monetização, e a administração ganhou um relatório geral por mês e ambiente.
+- A página de leitura do comic permite enviar uma gorjeta a quem publicou, quando o recebimento está ativo.
+- Registro fiscal interno de gorjetas com histórico de configuração, declarações do operador e exportação CSV de pagamentos e reversões por ambiente e mês.
+- Admin → Gorjetas centraliza oferta, ambiente, valores, comissão e tarifa estimada, com diagnóstico dos webhooks e dos repasses recebidos.
+- Gorjetas opcionais para criadores brasileiros pelo Stripe Connect, com cadastro em Meu painel, comissão e tarifa estimada antes do checkout e devolução proporcional da comissão em estornos confirmados ou contestações perdidas. O recurso vem desativado.
+- Meu painel reúne os comics e suas visualizações, seguidores, configurações do perfil, gerenciamento do Premium e presentes.
+- Presentes premium de 1, 3 ou 12 meses com pagamento único, código válido por um ano, resgate autenticado e revogação em caso de estorno; sem renovação para quem recebe.
+- Prévia de temas premium, molduras de avatar, cores de destaque e capa de coleção escolhida entre os comics da própria coleção; capa padrão continua gratuita.
+- Admin → Premium mostra valores agregados de apoios avulsos, presentes e faturas de assinatura confirmadas, com conciliação histórica paginada e exclusão de estornos/contestações; não identifica pagadores, compara com o custo mensal informado e permite ocultar o selo no perfil.
+- Apoio avulso sem assinatura pela Stripe, com três valores configuráveis em Admin → Premium e sem conceder benefícios premium; desligado por padrão.
+- Admin → Usuários → Editar permite escolher o papel Usuário ou Admin, com proteção contra a remoção do próprio acesso administrativo.
+- Apoio premium opcional com assinatura mensal ou anual pela Stripe, gerenciamento e cancelamento pelo portal Stripe, temas de perfil, pré-estreia de comics por 1 mês (membros mantêm 7 dias grátis) e configurações em Admin → Premium para oferta, valores em moeda e barreira de novos banners de tópicos; leitura e recursos essenciais seguem gratuitos.
 - **Agenda administrativa de lançamentos**: nova visão mensal e semanal em Admin → Comics → Agenda para reagendar comics arrastando entre datas; os controles de navegação também aceitam comics soltos para mover entre meses e semanas, com animação e aviso de sucesso ou falha
 - **Lista de comics do admin: colunas Páginas e Tamanho (MB)** — quantidade de páginas e tamanho em disco (capa + páginas) em colunas separadas, ambas ordenáveis clicando no cabeçalho; o tamanho (em bytes no atributo de ordem, com tooltip mostrando o valor exato) fica em cache por 6h e é recalculado quando páginas são criadas ou apagadas
 - **Comics — envio em lote para o remoto**: a lista ganhou o filtro “Fora do remoto” (comics sem envio concluído para a outra instalação) e seleção múltipla com “Selecionar todos os listados”; “Enviar selecionados p/ remoto” manda um comic por vez com progresso por linha, pode ser parado e retomado, e o envio individual continua igual

@@ -19,7 +19,7 @@
             <a href="{{ $authorUrl }}"
                data-hovercard="{{ $author->name }}">
                 <img src="{{ $avatar }}" alt="{{ $authorName }} avatar"
-                     class="h-10 w-10 rounded-full border border-zinc-800 object-cover hover:opacity-80">
+                      class="h-10 w-10 rounded-full border border-zinc-800 object-cover hover:opacity-80 {{ $showPremiumBadge ? 'premium-avatar' : '' }}">
             </a>
         @else
             <img src="{{ $avatar }}" alt="Avatar de usuário removido"
@@ -29,13 +29,16 @@
 
     <div class="min-w-0 flex-1">
         {{-- Header: Name @handle · time --}}
-        <div class="flex items-center gap-1 text-sm">
+        <div @class(['flex items-center gap-1 text-sm', 'flex-wrap gap-x-1.5' => $showPremiumBadge])>
             @if ($author)
                 <a href="{{ $authorUrl }}"
                    data-hovercard="{{ $author->name }}"
-                   class="truncate font-bold text-zinc-100 hover:underline">
+                   class="max-w-full truncate font-bold hover:underline {{ $showPremiumBadge ? 'text-amber-100' : 'text-zinc-100' }}">
                     {{ $authorName }}
                 </a>
+                @if ($showPremiumBadge)
+                    <x-premium-badge />
+                @endif
                 <span class="truncate text-zinc-500">{{ $handle }}</span>
                 @include('components.user-level', ['user' => $author])
             @else

@@ -73,6 +73,11 @@ class UpdateProfileRequest extends FormRequest
             'forum_digest' => 'nullable|boolean',
             'showcase_badges' => 'nullable|array',
             'showcase_badges.*' => 'string|max:50',
+            'profile_theme' => ['nullable', Rule::in(array_keys(config('premium.themes', [])))],
+            'profile_frame' => ['nullable', Rule::in(array_keys(config('premium.frames', [])))],
+            'profile_accent' => ['nullable', Rule::in(array_keys(config('premium.accents', [])))],
+            'show_premium_badge' => 'nullable|boolean',
+            'premium_marketing_emails' => 'nullable|boolean',
         ];
     }
 

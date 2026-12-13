@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-valor-personalizado-gorjetas",
+    "pr": null,
+    "title": "Gorjetas com valor personalizado",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["gorjetas", "stripe"],
+    "summary": "Quem envia uma gorjeta pode escolher outro valor em reais além das sugestões.",
+    "body": "O valor deve ficar entre a menor sugestão e R$ 500,00. Antes de continuar para a Stripe, o leitor pode conferir a comissão e a tarifa estimada."
+}

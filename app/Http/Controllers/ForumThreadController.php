@@ -36,6 +36,9 @@ class ForumThreadController extends Controller
         abort_unless(Forum::canStartThread($request->user(), $category), 403, 'Você não pode criar tópicos aqui.');
 
         $data = $request->validated();
+        if ($request->hasFile('banner') && config('premium.enabled') && config('premium.forum_banners')) {
+            abort_unless($request->user()->hasPremium(), 403);
+        }
 
         if ($word = Forum::prohibitedWord($data['title'].' '.$data['body'])) {
             return back()->withInput()->withErrors(['title' => 'O texto contém um termo não permitido ("'.$word.'").']);
@@ -106,7 +109,6 @@ class ForumThreadController extends Controller
                 ForumAttachment::storeMany($opening, $request->file('attachments'), $user->id);
             }
 
-            // Topic banner (premium feature in the future; public for now).
             if ($request->hasFile('banner')) {
                 $thread->update([
                     'banner_image_path' => ImageStore::put($request->file('banner'), 'forum/banners'),
@@ -142,8 +144,7 @@ class ForumThreadController extends Controller
     }
 
     /**
-     * Owner-editable thread settings. For now this only covers the topic
-     * banner, which previews the upcoming premium feature (public for now).
+     * Owner-editable thread banner settings.
      */
     public function update(Request $request, ForumThread $thread): RedirectResponse
     {
@@ -156,6 +157,9 @@ class ForumThreadController extends Controller
             'banner_position_y' => 'nullable|integer|min:0|max:100',
             'remove_banner' => 'nullable|boolean',
         ]);
+        if ($request->hasFile('banner') && config('premium.enabled') && config('premium.forum_banners')) {
+            abort_unless($request->user()->hasPremium(), 403);
+        }
 
         // The focal point changes independently from the file upload.
         $thread->update([

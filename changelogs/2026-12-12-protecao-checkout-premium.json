@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-12-protecao-checkout-premium",
+    "pr": null,
+    "title": "Proteção contra assinaturas duplicadas",
+    "date": "2026-12-12",
+    "category": "Fixed",
+    "tags": ["premium", "stripe"],
+    "summary": "O checkout de assinatura é reaproveitado, e a primeira fatura pode ser conciliada mesmo quando os eventos chegam fora de ordem.",
+    "body": "Ao retomar o mesmo plano, o site reabre o checkout pendente em vez de criar outra cobrança. Se uma fatura chegar antes de a assinatura ser vinculada, a Stripe pode reenviar o evento automaticamente. A conciliação também usa uma versão explícita da API da Stripe."
+}

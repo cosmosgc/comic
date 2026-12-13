@@ -762,15 +762,21 @@ class AdminController extends Controller
     {
         $user = User::findOrFail($id);
         // Validate input
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,'.$id,
             'password' => 'nullable|string|min:8|confirmed',
+            'admin_level' => 'required|in:0,1',
         ]);
+
+        if ($request->user()->is($user) && (int) $validated['admin_level'] === 0) {
+            return back()->withErrors(['admin_level' => 'Você não pode remover seu próprio acesso de administrador.'])->withInput();
+        }
 
         // Update user data
         $user->name = $request->input('name');
         $user->email = $request->input('email');
+        $user->admin_level = (int) $validated['admin_level'];
 
         // If password is set, hash it and update
         if ($request->filled('password')) {

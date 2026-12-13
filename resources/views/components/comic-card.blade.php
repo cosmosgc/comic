@@ -1,30 +1,37 @@
+@php
+    $showPremiumBadge = $comic->user->hasPremium() && $comic->user->show_premium_badge;
+    // Locked teasers point guests to the login form instead of the reader.
+    $locked = $comic->isLockedFor(auth()->user());
+    $comicUrl = $locked ? route('login') : route('comics.showBySlug', ['slug' => $comic->slug]);
+@endphp
+
 <div
     data-comic-card="{{ $comic->id }}"
     data-page-count="{{ $comic->pageCount() }}"
-    class="group relative flex min-w-0 flex-col overflow-hidden break-words rounded-xl border border-zinc-800 bg-zinc-900 p-3 shadow transition duration-300 hover:-translate-y-1 hover:border-indigo-500/60 hover:shadow-xl hover:shadow-indigo-950/40 sm:p-4"
+    @class([
+        'group relative flex min-w-0 flex-col overflow-hidden break-words rounded-xl border bg-zinc-900 p-3 shadow transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-4',
+        'premium-highlight border-amber-400/35 hover:border-amber-300/70 hover:shadow-amber-950/50' => $showPremiumBadge,
+        'border-zinc-800 hover:border-indigo-500/60 hover:shadow-indigo-950/40' => ! $showPremiumBadge,
+    ])
 >
-
-    @php
-        // Locked teasers (exclusive or scheduled) point guests to the login
-        // form instead of a reader that would answer 404.
-        $locked = $comic->isLockedFor(auth()->user());
-        $comicUrl = $locked ? route('login') : route('comics.showBySlug', ['slug' => $comic->slug]);
-    @endphp
 
     <!-- Uploader -->
     <div class="mb-3 flex items-center gap-2 text-sm">
         <a href="{{ route('profile.public.show.username', ['username' => $comic->user->name]) }}"
-           class="flex items-center gap-2 hover:opacity-80">
+           class="flex min-w-0 items-center gap-2 hover:opacity-80">
 
             <img
                 src="{{ $comic->user->avatar_image_path ? asset($comic->user->avatar_image_path) : Vite::asset('resources/images/default-avatar.svg') }}"
                 alt="{{ $comic->user->name }} avatar"
-                class="h-8 w-8 rounded-full border border-zinc-700 object-cover"
+                class="h-8 w-8 shrink-0 rounded-full border border-zinc-700 object-cover {{ $showPremiumBadge ? 'premium-avatar' : '' }}"
             >
 
-            <span class="font-medium text-zinc-300">
+            <span class="truncate font-medium {{ $showPremiumBadge ? 'text-amber-100' : 'text-zinc-300' }}">
                 {{ $comic->user->name }}
             </span>
+            @if ($showPremiumBadge)
+                <x-premium-badge compact />
+            @endif
         </a>
     </div>
 

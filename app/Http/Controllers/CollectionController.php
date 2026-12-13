@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CollectionController extends Controller
@@ -45,7 +46,7 @@ class CollectionController extends Controller
 
     public function index(): View
     {
-        $query = Collection::with(['comics' => fn ($query) => $query->orderBy('collection_comic.order')]);
+        $query = Collection::with(['user', 'comics' => fn ($query) => $query->orderBy('collection_comic.order')]);
         if ($this->ownsColumns()) {
             // Public collections plus the viewer's own (private included).
             $query->where(function ($query) {
@@ -62,6 +63,7 @@ class CollectionController extends Controller
     public function show(Request $request, Collection $collection): View
     {
         $this->authorize('view', $collection);
+        $collection->loadMissing('user');
 
         $counts = [];
         if (Schema::hasTable('comments')) {
@@ -222,13 +224,23 @@ class CollectionController extends Controller
             // (Create defaults to public instead — see store().)
             $attributes['is_public'] = $request->boolean('is_public');
         }
-        $collection->update($attributes);
+        DB::transaction(function () use ($collection, $request, $validated, $attributes): void {
+            $collection->update($attributes);
 
-        // Sync comics only when the picker submitted (an absent key means
-        // "untouched" — syncing null would wipe the whole collection).
-        if ($request->has('comics')) {
-            $collection->comics()->sync($validated['comics'] ?? []);
-        }
+            if ($request->has('comics')) {
+                $collection->comics()->sync($validated['comics'] ?? []);
+            }
+
+            if ($request->exists('premium_cover_comic_id')) {
+                $chosen = $validated['premium_cover_comic_id'] ?? null;
+                abort_unless(! $chosen || ($request->user()->is($collection->user) && $request->user()->hasPremium()), 403);
+                if ($chosen && ! $collection->comics()->where('comics.id', $chosen)->exists()) {
+                    throw ValidationException::withMessages(['premium_cover_comic_id' => 'Escolha um comic desta coleção.']);
+                }
+                $collection->premium_cover_comic_id = $chosen;
+                $collection->save();
+            }
+        });
 
         return redirect()->route('collections.edit', $collection)->with('success', 'Coleção atualizada com sucesso.');
     }

@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-gorjetas-visitantes-monetizacao",
+    "pr": null,
+    "title": "Gorjetas de visitantes e relatórios mensais",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["gorjetas", "monetização", "stripe"],
+    "summary": "Visitantes podem enviar gorjetas sem criar conta, e criadores acompanham os recebimentos em Meu painel → Monetização.",
+    "body": "O checkout de visitante gera um link privado para acompanhar o pagamento. O relatório mensal mostra quem enviou, valores, tarifas, comissões, estornos e contestações. A administração tem um relatório geral com filtros de produção e sandbox e exportação CSV."
+}

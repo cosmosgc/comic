@@ -43,6 +43,20 @@
             @enderror
         </div>
 
+        @if ($collection->user_id === auth()->id() && auth()->user()->hasPremium())
+            <div>
+                <label for="premium_cover_comic_id" class="mb-1 block text-sm font-medium text-zinc-300">Capa da coleção</label>
+                <select name="premium_cover_comic_id" id="premium_cover_comic_id" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm">
+                    <option value="">Usar a primeira capa (gratuito)</option>
+                    @foreach ($selectedComics as $comic)
+                        <option value="{{ $comic->id }}" @selected((string) old('premium_cover_comic_id', $collection->premium_cover_comic_id) === (string) $comic->id)>{{ $comic->title }}</option>
+                    @endforeach
+                </select>
+                <p class="mt-1 text-xs text-zinc-500">Opcional para apoiadores. A capa padrão continua disponível para todos.</p>
+                @error('premium_cover_comic_id')<p class="mt-1 text-xs text-rose-400">{{ $message }}</p>@enderror
+            </div>
+        @endif
+
         <!-- Description -->
         <div>
             <label for="description" class="mb-1 block text-sm font-medium text-zinc-300">

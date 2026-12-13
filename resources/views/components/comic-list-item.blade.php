@@ -5,12 +5,17 @@
 @php
     $locked = $comic->isLockedFor(auth()->user());
     $comicUrl = $locked ? route('login') : route('comics.showBySlug', ['slug' => $comic->slug]);
+    $showPremiumBadge = $comic->user->hasPremium() && $comic->user->show_premium_badge;
 @endphp
 <div
     data-comic-card="{{ $comic->id }}"
     data-page-count="{{ $comic->pageCount() }}"
     data-comic-list
-    class="flex gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-3 shadow transition duration-300 hover:border-indigo-500/60 sm:p-4"
+    @class([
+        'flex gap-4 rounded-xl border bg-zinc-900 p-3 shadow transition duration-300 sm:p-4',
+        'premium-highlight border-amber-400/35 hover:border-amber-300/70' => $showPremiumBadge,
+        'border-zinc-800 hover:border-indigo-500/60' => ! $showPremiumBadge,
+    ])
 >
     <!-- Cover -->
     <a href="{{ $comicUrl }}"
@@ -35,16 +40,19 @@
 
     <!-- Info -->
     <div class="flex min-w-0 flex-1 flex-col">
-        <div class="flex items-center gap-2 text-sm">
+        <div @class(['flex items-center gap-2 text-sm', 'flex-wrap' => $showPremiumBadge])>
             <img
                 src="{{ $comic->user->avatar_image_path ? asset($comic->user->avatar_image_path) : Vite::asset('resources/images/default-avatar.svg') }}"
                 alt="{{ $comic->user->name }} avatar"
-                class="h-6 w-6 rounded-full border border-zinc-700 object-cover"
+                class="h-6 w-6 shrink-0 rounded-full border border-zinc-700 object-cover {{ $showPremiumBadge ? 'premium-avatar' : '' }}"
             >
             <a href="{{ route('profile.public.show.username', ['username' => $comic->user->name]) }}"
-               class="truncate font-medium text-zinc-300 hover:opacity-80">
+               class="max-w-full truncate font-medium hover:opacity-80 {{ $showPremiumBadge ? 'text-amber-100' : 'text-zinc-300' }}">
                 {{ $comic->user->name }}
             </a>
+            @if ($showPremiumBadge)
+                <x-premium-badge compact />
+            @endif
             <x-comic-ribbons :comic="$comic" variant="inline" />
             @if ($comic->isScheduled())
                 <span class="shrink-0 text-xs font-medium text-amber-300">
