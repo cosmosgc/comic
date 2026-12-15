@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'paused' => env('TIPS_PAUSED', true) !== false,
     'enabled' => (bool) env('STRIPE_TIPS_ENABLED', false),
     'secret' => env('STRIPE_CONNECT_SECRET'),
     'connected_webhook_secret' => env('STRIPE_CONNECT_WEBHOOK_SECRET'),

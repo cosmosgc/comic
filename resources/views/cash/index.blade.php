@@ -24,9 +24,13 @@
         @empty
             <p>Nenhum saldo registrado.</p>
         @endforelse
+        @unless (config('bounties.enabled'))
+            <p>Novas recargas estão pausadas enquanto os bounties estiverem indisponíveis.</p>
+        @endunless
         @if ($quoteGateways !== [])
             <div class="grid gap-3 sm:grid-cols-2">
                 @foreach (['topup' => 'Recarregar '.$currencyName, 'withdrawal' => 'Sacar saldo ganho'] as $kind => $label)
+                    @continue($kind === 'topup' && ! config('bounties.enabled'))
                     <form method="POST" action="{{ route('cash.quote') }}" class="space-y-3 rounded-xl border border-zinc-800 p-4">
                         @csrf
                         <input type="hidden" name="kind" value="{{ $kind }}">
@@ -50,7 +54,7 @@
                 @endforeach
             </div>
         @else
-            <p>Recargas e saques ainda não estão disponíveis.</p>
+            <p>{{ config('bounties.enabled') ? 'Recargas e saques ainda não estão disponíveis.' : 'Saques ainda não estão disponíveis.' }}</p>
         @endif
         @if ($pending->total())
             <h2 class="text-xl font-bold">Operações pendentes</h2>
@@ -59,7 +63,9 @@
                     @csrf
                     <span>{{ $operation->kind === 'topup' ? 'Recarga' : 'Saque' }} de {{ $format($operation->units) }} {{ $currencyName }}</span>
                     <span>· {{ $operation->gateway }}</span>
-                    @if (in_array($operation->gateway, $operation->kind === 'topup' ? $checkoutGateways : $gateways, true))
+                    @if ($operation->is_manual)
+                        <span>Repasse manual em andamento</span>
+                    @elseif (in_array($operation->gateway, $operation->kind === 'topup' ? $checkoutGateways : $gateways, true))
                         <button class="btn-outline">{{ $operation->kind === 'topup' ? 'Voltar ao pagamento' : 'Consultar saque' }}</button>
                     @endif
                     @if ($operation->kind === 'topup' && in_array($operation->gateway, $topUpLookups, true))

@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-15-ofertas-pushinpay",
+    "pr": null,
+    "title": "Mais opções de pagamento com Pix",
+    "date": "2026-12-15",
+    "category": "Added",
+    "tags": ["monetização", "premium"],
+    "summary": "Apoios avulsos, presentes e o plano anual pré-pago podem ser pagos via PushinPay.",
+    "body": "Os valores em reais vêm de Admin → Premium. Cada Pix é um pagamento único, e os presentes são emitidos após a confirmação do pagamento."
+}

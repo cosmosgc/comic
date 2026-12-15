@@ -22,7 +22,7 @@
                 <button class="btn-primary justify-self-start">Registrar decisão</button>
             </form>
         @endif
-        @if (auth()->id() === $submission->user_id && in_array($submission->status, ['changes', 'rejected', 'draft'], true) && $submission->bounty->acceptsSubmissions())
+        @if (config('bounties.enabled') && auth()->id() === $submission->user_id && in_array($submission->status, ['changes', 'rejected', 'draft'], true) && $submission->bounty->acceptsSubmissions())
             <a class="btn-outline" href="{{ route('bounties.upload', $submission->bounty) }}">Enviar nova versão</a>
         @endif
         <ul class="grid gap-3 sm:grid-cols-2">

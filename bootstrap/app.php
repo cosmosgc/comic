@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->validateCsrfTokens(except: [
             'stripe/webhook',
+            'pushinpay/webhook',
             'stripe/connect/webhook',
             'stripe/connect/platform/webhook',
             'stripe/connect/live/webhook',

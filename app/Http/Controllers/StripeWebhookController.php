@@ -9,7 +9,6 @@ use App\Services\StripeInvoiceReconciler;
 use App\Support\StripeWebhookSignature;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -160,26 +159,21 @@ class StripeWebhookController extends Controller
         if (($session['metadata']['purpose'] ?? null) === 'premium_gift') {
             DB::transaction(function () use ($id, $sessionId, $session): void {
                 $gift = PremiumGift::query()->lockForUpdate()->find($id);
-                if (! $gift || $gift->revoked_at || $gift->paid_at
+                if (! $gift || $gift->pushinpay_payment_id || $gift->revoked_at || $gift->paid_at
                     || ($gift->stripe_session_id && $gift->stripe_session_id !== $sessionId)
                     || (string) $gift->buyer_id !== (string) ($session['client_reference_id'] ?? '')
                     || $gift->amount_cents !== ($session['amount_total'] ?? null)
                     || $gift->currency !== ($session['currency'] ?? null)) {
                     return;
                 }
-                $code = strtoupper(bin2hex(random_bytes(16)));
                 $gift->stripe_session_id = $sessionId;
                 $gift->stripe_payment_intent_id = $session['payment_intent'];
-                $gift->code_hash = hash('sha256', $code);
-                $gift->code_secret = Crypt::encryptString($code);
-                $gift->paid_at = now();
-                $gift->code_expires_at = now()->addYear();
-                $gift->save();
+                $gift->issueCode();
             });
         } elseif (($session['metadata']['purpose'] ?? null) === 'donation') {
             DB::transaction(function () use ($id, $sessionId, $session): void {
                 $payment = SupportPayment::query()->lockForUpdate()->find($id);
-                if (! $payment || $payment->paid_at || $payment->refunded_at
+                if (! $payment || $payment->pushinpay_payment_id || $payment->paid_at || $payment->refunded_at
                     || ($payment->stripe_session_id && $payment->stripe_session_id !== $sessionId)
                     || (string) $payment->user_id !== (string) ($session['client_reference_id'] ?? '')
                     || $payment->amount_cents !== ($session['amount_total'] ?? null)
@@ -232,34 +226,21 @@ class StripeWebhookController extends Controller
             if (! $gift && ($intent['metadata']['purpose'] ?? null) === 'premium_gift'
                 && ctype_digit((string) ($intent['metadata']['gift_id'] ?? null))) {
                 $candidate = PremiumGift::query()->lockForUpdate()->find($intent['metadata']['gift_id']);
-                if ($candidate && ! $candidate->stripe_payment_intent_id
+                if ($candidate && ! $candidate->pushinpay_payment_id && ! $candidate->stripe_payment_intent_id
                     && $candidate->amount_cents === ($intent['amount'] ?? null)
                     && $candidate->currency === ($intent['currency'] ?? null)) {
                     $candidate->stripe_payment_intent_id = $paymentIntent;
                     $gift = $candidate;
                 }
             }
-            if ($gift && ! $gift->revoked_at) {
-                $gift->revoked_at = now();
-                $gift->code_secret = null;
-                $gift->save();
-                if ($gift->recipient_id) {
-                    $recipient = User::query()->lockForUpdate()->find($gift->recipient_id);
-                    if ($recipient) {
-                        $recipient->premium_gift_expires_at = PremiumGift::query()
-                            ->where('recipient_id', $recipient->id)->whereNull('revoked_at')
-                            ->where('benefit_until', '>', now())->max('benefit_until');
-                        $recipient->save();
-                    }
-                }
-            }
+            $gift?->revoke();
 
             $payments = SupportPayment::query()->where('stripe_payment_intent_id', $paymentIntent)->lockForUpdate()->get();
             $payment = $payments->firstWhere('kind', 'donation');
             if (! $payment && ($intent['metadata']['purpose'] ?? null) === 'donation'
                 && ctype_digit((string) ($intent['metadata']['support_payment_id'] ?? null))) {
                 $candidate = SupportPayment::query()->lockForUpdate()->find($intent['metadata']['support_payment_id']);
-                if ($candidate && ! $candidate->stripe_payment_intent_id
+                if ($candidate && ! $candidate->pushinpay_payment_id && ! $candidate->stripe_payment_intent_id
                     && $candidate->amount_cents === ($intent['amount'] ?? null)
                     && $candidate->currency === ($intent['currency'] ?? null)) {
                     $candidate->stripe_payment_intent_id = $paymentIntent;

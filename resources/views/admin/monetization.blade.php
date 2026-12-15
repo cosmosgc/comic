@@ -5,6 +5,7 @@
 
 @section('content')
     <div class="space-y-5">
+        <a href="{{ route('admin.monetization.payouts.index') }}" class="admin-btn admin-btn-secondary">Repasses pendentes</a>
         @include('admin.working-capital')
 
         <div class="admin-card">

@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-15-repasses-manuais",
+    "pr": null,
+    "title": "Fila de repasses manuais",
+    "date": "2026-12-15",
+    "category": "Added",
+    "tags": ["monetização", "bounties"],
+    "summary": "A administração pode reservar saldo ganho e registrar o Pix feito pelo banco.",
+    "body": "O painel guarda o ID do comprovante e separa os repasses manuais dos saques que ainda precisam ser conciliados com o provedor."
+}

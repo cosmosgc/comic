@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\PremiumSetting;
 use App\Models\TranslationBounty;
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -102,11 +104,12 @@ class CashWallet
 
     public function quote(User $user, string $kind, int $amount, ?string $identity = null): object
     {
+        $topup = $kind === 'topup';
+        abort_if($topup && ! config('bounties.enabled'), 503, 'As recargas estão temporariamente pausadas.');
         $gateway = $this->gateway($identity);
         abort_unless($gateway, 503, 'O provedor da carteira está indisponível.');
         $rates = $this->quoteRates($gateway->identifier());
         abort_unless($rates, 503, 'As taxas da carteira ainda não estão configuradas.');
-        $topup = $kind === 'topup';
         $rate = $rates['cents_per_cash'];
         $gross = $topup ? $amount : intdiv($amount * $rate, 100);
         $providerFee = $this->fee($gross, $rates['provider_'.$kind.'_bps'], $rates['provider_'.$kind.'_fixed']);
@@ -146,6 +149,8 @@ class CashWallet
         if (in_array($operation->status, ['complete', 'failed'], true)) {
             return null;
         }
+        abort_if($operation->is_manual, 409, 'Este saque está reservado para repasse manual.');
+        abort_if($operation->kind === 'topup' && ! config('bounties.enabled'), 503, 'As recargas estão temporariamente pausadas.');
         $gateway = $this->requireGateway($operation->gateway);
         $locked = DB::transaction(function () use ($operation, $gateway): object {
             $wallet = $this->lockWallet($operation->cash_wallet_id);
@@ -193,7 +198,7 @@ class CashWallet
         }
         $cutoff = now()->subMinutes(5);
         $pending = DB::table('cash_operations')->whereIn('gateway', array_keys($gateways))
-            ->where('kind', 'withdrawal')->where('status', 'pending')->where('updated_at', '<=', $cutoff);
+            ->where('kind', 'withdrawal')->where('is_manual', false)->where('status', 'pending')->where('updated_at', '<=', $cutoff);
         $operations = (clone $pending)->orderBy('updated_at')->orderBy('id')->limit(25)->get();
         $reconciled = 0;
         foreach ($operations as $operation) {
@@ -209,6 +214,78 @@ class CashWallet
         }
 
         return $reconciled;
+    }
+
+    public function eligibleManualPayoutWallets(): Builder
+    {
+        $wallets = DB::table('cash_wallets');
+        if (! app()->isProduction()) {
+            return $wallets->whereRaw('1 = 0');
+        }
+
+        return $wallets->whereNotNull('cash_wallets.user_id')
+            ->where('cash_wallets.earned', '>', 0)->where('cash_wallets.reversal_debt', 0)
+            ->where(fn (Builder $query) => $query->whereIn('cash_wallets.gateway', array_keys($this->gateways()))
+                ->orWhere('cash_wallets.gateway', 'like', 'stripe:live:acct%'))
+            ->whereNotExists(fn (Builder $query) => $query->from('cash_operations')
+                ->whereColumn('cash_operations.cash_wallet_id', 'cash_wallets.id')
+                ->where('kind', 'withdrawal')->where('status', 'pending'));
+    }
+
+    public function reserveManualPayout(User $operator, int $walletId, int $units): void
+    {
+        DB::transaction(function () use ($operator, $walletId, $units): void {
+            $wallet = $this->lockWallet($walletId);
+            abort_unless($this->eligibleManualPayoutWallets()->where('cash_wallets.id', $walletId)->exists()
+                && $units > 0 && $units === (int) $wallet->earned, 409,
+                'O saldo disponível mudou ou esta carteira já tem um saque em andamento.');
+
+            $rates = $this->rates();
+            abort_unless($rates, 503, 'Configure a cotação e as taxas da carteira primeiro.');
+            $rate = $rates['cents_per_cash'];
+            $gross = intdiv($units * $rate, 100);
+            $siteFee = $this->fee($gross, $rates['site_withdrawal_bps'], $rates['site_withdrawal_fixed']);
+            abort_unless($gross > $siteFee, 422, 'O saldo não cobre a comissão de saque.');
+
+            $id = (string) Str::uuid();
+            $this->record($id, $wallet, 'withdrawal', 'pending', $units, [
+                'gross' => $gross, 'provider_fee' => 0, 'site_fee' => $siteFee, 'net' => $gross - $siteFee, 'rate' => $rate,
+            ], manualOperatorId: $operator->id);
+            $this->move($wallet, $id, 'withdraw_reserved', ['earned' => -$units, 'withdrawing' => $units]);
+        }, 3);
+    }
+
+    public function finishManualPayout(User $operator, string $id, ?string $reference): void
+    {
+        abort_unless(app()->isProduction(), 409, 'Repasses manuais são exclusivos do ambiente de produção.');
+        $payout = DB::table('cash_operations')->where('id', $id)->where('is_manual', true)->firstOrFail();
+        $paid = $reference !== null;
+        $status = $paid ? 'complete' : 'failed';
+
+        try {
+            DB::transaction(function () use ($operator, $payout, $reference, $paid, $status): void {
+                $wallet = $this->lockWallet($payout->cash_wallet_id);
+                $current = DB::table('cash_operations')->where('id', $payout->id)->lockForUpdate()->firstOrFail();
+                abort_unless((int) $current->manual_operator_id === $operator->id, 403,
+                    'Somente o administrador que reservou este repasse pode registrá-lo ou cancelar a reserva.');
+                if ($current->status === $status && $current->manual_pix_reference === $reference) {
+                    return;
+                }
+                abort_unless($current->status === 'pending', 409, 'Este repasse já foi encerrado.');
+
+                DB::table('cash_operations')->where('id', $current->id)->update([
+                    'manual_pix_reference' => $reference, 'status' => $status, 'updated_at' => now(),
+                ]);
+                $this->move($wallet, $current->id, $paid ? 'withdraw_paid' : 'withdraw_failed', [
+                    'earned' => $paid ? 0 : $current->units, 'withdrawing' => -$current->units,
+                ]);
+            }, 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! $paid || ! DB::table('cash_operations')->where('manual_pix_reference', $reference)->where('id', '<>', $id)->exists()) {
+                throw $exception;
+            }
+            abort(409, 'Este ID Pix já foi registrado para outro repasse.');
+        }
     }
 
     private function reconcileWithdrawal(CashWalletGateway $gateway, object $operation): bool
@@ -413,12 +490,13 @@ class CashWallet
         return DB::table('cash_wallets')->where('id', $id)->lockForUpdate()->firstOrFail();
     }
 
-    private function record(string $id, object $wallet, string $kind, string $status, int $units, ?array $quote = null, ?TranslationBounty $bounty = null, ?string $recipient = null): void
+    private function record(string $id, object $wallet, string $kind, string $status, int $units, ?array $quote = null, ?TranslationBounty $bounty = null, ?string $recipient = null, ?int $manualOperatorId = null): void
     {
         DB::table('cash_operations')->insert([
             'id' => $id, 'cash_wallet_id' => $wallet->id, 'translation_bounty_id' => $bounty?->id, 'gateway' => $wallet->gateway,
             'kind' => $kind, 'status' => $status, 'units' => $units, 'quote' => $quote === null ? null : json_encode($quote, JSON_THROW_ON_ERROR),
-            'recipient' => $recipient, 'created_at' => now(), 'updated_at' => now(),
+            'recipient' => $recipient, 'is_manual' => $manualOperatorId !== null, 'manual_operator_id' => $manualOperatorId,
+            'created_at' => now(), 'updated_at' => now(),
         ]);
     }
 

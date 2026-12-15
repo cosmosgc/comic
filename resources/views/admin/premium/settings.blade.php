@@ -21,6 +21,7 @@
     <div class="admin-card mb-5 max-w-3xl">
         <div class="admin-card-body space-y-2 text-sm">
             <p>Ative apenas benefícios opcionais: leitura, publicações, avatar e banner do perfil continuam gratuitos.</p>
+            <p>Para oferecer Premium pré-pago, presentes e apoios avulsos via Pix, configure <code>PUSHINPAY_ENABLED</code>, <code>PUSHINPAY_TOKEN</code> e <code>PUSHINPAY_WEBHOOK_SECRET</code> no servidor. Ative as opções desejadas e informe os valores em BRL.</p>
             @unless (config('services.stripe.enabled'))
                 <p>Novos pagamentos pela Stripe estão desativados. Para habilitá-los, defina <code>STRIPE_ENABLED=true</code> no ambiente do servidor.</p>
             @endunless
@@ -31,7 +32,7 @@
     <div class="admin-card mb-5 max-w-3xl">
         <div class="admin-card-body space-y-2 text-sm">
             <h2 class="text-lg font-semibold">Transparência do apoio</h2>
-            <p>Contribuições avulsas, faturas de assinatura e presentes confirmados, excluídos integralmente os pagamentos com estorno ou contestação. Só aparecem faturas com vínculo verificável a uma assinatura premium. Pagamentos fora da Stripe ou sem vínculo não são contados.</p>
+            <p>Contribuições avulsas, Premium pré-pago, faturas de assinatura e presentes confirmados, excluídos integralmente os pagamentos com estorno ou contestação. Só aparecem faturas com vínculo verificável a uma assinatura Premium.</p>
             <p class="text-xs opacity-60">
                 @if ($reconciliationCursor === 'done')
                     Histórico de faturas disponíveis verificado. Reinicie a verificação quando quiser atualizar o registro.

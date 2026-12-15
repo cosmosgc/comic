@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PremiumGift;
+use App\Services\PushinPayPremium;
 use App\Services\StripeBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,11 +11,13 @@ use Illuminate\View\View;
 
 class PremiumController extends Controller
 {
-    public function index(Request $request, StripeBilling $billing): View
+    public function index(Request $request, StripeBilling $billing, PushinPayPremium $pix): View
     {
         return view('premium.index', [
             'user' => $request->user(),
             'available' => $billing->configured(),
+            'pixOffers' => $pix->offers(),
+            'pixPayments' => $pix->recentPayments($request->user()),
             'donationsAvailable' => $billing->donationsConfigured(),
             'giftsAvailable' => $billing->giftsConfigured(),
             'gifts' => PremiumGift::query()->where('buyer_id', $request->user()->id)

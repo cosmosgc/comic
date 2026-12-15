@@ -5,14 +5,16 @@ namespace App\View\Composers;
 use App\Models\PremiumGift;
 use App\Models\SupportPayment;
 use App\Services\CreatorTipReport;
+use App\Services\PushinPayPremium;
 use App\Services\StripeBilling;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DonationGoalComposer
 {
-    public function __construct(private StripeBilling $billing, private CreatorTipReport $tips) {}
+    public function __construct(private StripeBilling $billing, private CreatorTipReport $tips, private PushinPayPremium $pix) {}
 
     public function compose(View $view): void
     {
@@ -33,14 +35,16 @@ class DonationGoalComposer
                     $query->where(fn (Builder $donations) => $donations->where('kind', 'donation')
                         ->whereRaw("stripe_session_id LIKE ? ESCAPE '!'", ['cs!_live!_%']))
                         ->orWhere(fn (Builder $subscriptions) => $subscriptions->where('kind', 'subscription')
-                            ->where('livemode', true));
+                            ->where('livemode', true))
+                        ->orWhere(fn (Builder $pix) => $pix->whereNotNull('pushinpay_payment_id')->where('livemode', true));
                 })
                 ->whereNull('refunded_at')
                 ->where('paid_at', '>=', $start)
                 ->where('paid_at', '<', $end)
                 ->sum('amount_cents');
             $gifts = PremiumGift::query()->where('currency', $currencyCode)
-                ->whereRaw("stripe_session_id LIKE ? ESCAPE '!'", ['cs!_live!_%'])
+                ->where(fn (Builder $payments) => $payments->whereRaw("stripe_session_id LIKE ? ESCAPE '!'", ['cs!_live!_%'])
+                    ->orWhereIn('pushinpay_payment_id', DB::table('premium_pix_payments')->where('livemode', true)->select('id')))
                 ->whereNull('revoked_at')
                 ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
                 ->sum('amount_cents');
@@ -57,13 +61,14 @@ class DonationGoalComposer
             'EUR' => '€',
         };
 
+        $pixOffers = $this->pix->offers();
         $view->with([
             'donationGoal' => $goal,
             'donationRaised' => $raised,
             'donationCurrencySymbol' => $symbol,
-            'canDonate' => $this->billing->donationsConfigured()
-                && filled(config('premium.stripe_webhook_secret'))
-                && preg_match('/\A(?:sk|rk)_live_/', (string) config('premium.stripe_secret')) === 1,
+            'canDonate' => (app()->isProduction() && array_intersect_key($pixOffers, array_flip(['donation:small', 'donation:medium', 'donation:large'])) !== [])
+                || ($this->billing->donationsConfigured() && filled(config('premium.stripe_webhook_secret'))
+                    && preg_match('/\A(?:sk|rk)_live_/', (string) config('premium.stripe_secret')) === 1),
         ]);
     }
 }

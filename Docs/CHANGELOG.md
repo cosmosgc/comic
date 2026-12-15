@@ -28,6 +28,7 @@ Example:
 ## [Unreleased]
 
 ### Changed
+- Novas gorjetas, novos bounties, aportes, envios e recargas Cash ficam pausados por padrão; o histórico e a conciliação continuam acessíveis.
 - A Stripe fica desativada por padrão para novas assinaturas, apoios, presentes, gorjetas e operações da carteira. O portal e a conciliação de operações anteriores continuam disponíveis com as credenciais configuradas.
 - As recargas da carteira têm comissão de 10% para o site, e o nome da moeda pode ser definido no ambiente.
 - A meta mensal de apoio inclui assinaturas e presentes Premium, além de gorjetas a criadores e apoios avulsos.
@@ -42,6 +43,9 @@ Example:
 - **Importação — o site não congela mais entre imagens**: as pausas anti-bloqueio saíram de dentro da requisição PHP e passaram a ser feitas pelo navegador entre os lotes; com um único worker PHP (nginx + um `php-cgi`), o site volta a responder durante a importação
 
 ### Added
+- O painel de monetização lista repasses pendentes e permite reservar e registrar um Pix manual sobre saldo ganho na carteira de produção.
+- A PushinPay também aceita Pix para Premium anual pré-pago, presentes e apoios avulsos.
+- O acesso Premium de 30 dias pode ser pago em reais por Pix pela PushinPay, sem renovação automática.
 - A integração Stripe Cash tem configuração separada para produção e pode recuperar recargas liquidadas pela consulta na carteira.
 - A carteira pode operar com várias contas de pagamento, mantendo reservas, saques e reversões vinculados à conta de origem.
 - A carteira Cash pode validar recargas, reversões e repasses a tradutores no sandbox da Stripe, sem movimentar dinheiro real.

@@ -3,6 +3,11 @@
 @section('title', 'Apoiar o site')
 
 @section('content')
+@php
+    $pixPlans = array_intersect_key($pixOffers, \App\Services\PushinPayPremium::DURATIONS);
+    $pixDonations = array_intersect_key($pixOffers, array_flip(['donation:small', 'donation:medium', 'donation:large']));
+    $pixGifts = array_intersect_key($pixOffers, array_flip(['gift:1', 'gift:3', 'gift:12']));
+@endphp
 <div class="mx-auto max-w-3xl space-y-6">
     <header>
         <h1 class="text-3xl font-bold">Apoie a comunidade, se quiser</h1>
@@ -23,7 +28,7 @@
     @endif
 
     <section class="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
-        <h2 class="text-xl font-semibold">O que a assinatura premium oferece?</h2>
+        <h2 class="text-xl font-semibold">O que o Premium oferece?</h2>
         <ul class="mt-3 list-inside list-disc space-y-2 text-sm text-zinc-300">
             @if (config('premium.profile_themes'))
                 <li>Temas de cores, molduras de avatar e cores de destaque para personalizar seu perfil.</li>
@@ -37,13 +42,15 @@
             @endif
             <li>Um selo discreto de apoiador no seu perfil.</li>
         </ul>
-        <p class="mt-4 text-sm text-zinc-500">Seu perfil atual, inclusive avatar e banner, continua disponível sem assinatura. Gerencie ou cancele a qualquer momento no portal da Stripe.</p>
+        <p class="mt-4 text-sm text-zinc-500">Seu perfil atual, inclusive avatar e banner, continua disponível sem assinatura.</p>
     </section>
 
     @if (in_array($user->premium_status, ['active', 'trialing'], true))
         <div class="rounded-2xl border border-amber-700/50 bg-amber-900/10 p-6">
             <p class="font-semibold text-amber-200">Seu apoio está ativo. Obrigado!</p>
         </div>
+    @elseif ($user->premium_pix_expires_at?->isFuture())
+        <p class="rounded-lg border border-amber-700/50 p-4 text-amber-200">Seu Premium por Pix vale até {{ $user->premium_pix_expires_at->format('d/m/Y') }}.</p>
     @elseif ($available)
         <div id="planos" class="grid scroll-mt-24 gap-4 sm:grid-cols-2">
             @foreach (['monthly' => 'Mensal', 'yearly' => 'Anual'] as $plan => $label)
@@ -59,21 +66,40 @@
                 @endif
             @endforeach
         </div>
-    @else
+    @elseif ($pixPlans === [])
         <p class="rounded-lg border border-zinc-800 p-4 text-sm text-zinc-400">A assinatura premium não está disponível no momento. Aproveite o site gratuitamente!</p>
     @endif
-    @if ($donationsAvailable)
+    @if ($pixPlans !== [] && ! $user->hasPremium())
+        <section id="pix" class="grid scroll-mt-24 gap-4 sm:grid-cols-2" aria-label="Planos Premium via Pix">
+            @foreach ($pixPlans as $offer => $amount)
+                <form method="POST" action="{{ route('premium.pix.store') }}" class="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+                    @csrf
+                    <input type="hidden" name="offer" value="{{ $offer }}">
+                    <h2 class="text-xl font-semibold">{{ \App\Services\PushinPayPremium::DURATIONS[$offer] }} dias de Premium via Pix</h2>
+                    <p class="mt-2 text-sm text-zinc-400">R$ {{ number_format($amount / 100, 2, ',', '.') }} · Pagamento único, sem renovação automática.</p>
+                    <button class="btn-primary mt-4">Pagar com Pix</button>
+                </form>
+            @endforeach
+        </section>
+    @endif
+    @if ($donationsAvailable || $pixDonations !== [])
         <section id="apoio-avulso" class="scroll-mt-24 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
             <h2 class="text-xl font-semibold">Apoio avulso, sem assinatura</h2>
-            <p class="mt-2 text-sm text-zinc-400">Escolha um valor para contribuir uma única vez. Não há renovação automática nem benefícios premium; confira o valor final antes de confirmar na Stripe.</p>
+            <p class="mt-2 text-sm text-zinc-400">Escolha um valor para contribuir uma única vez. Não há renovação automática nem benefícios Premium.</p>
             <div class="mt-4 grid gap-3 sm:grid-cols-3">
                 @foreach (['small', 'medium', 'large'] as $option)
-                    @if (\App\Services\StripeBilling::donationAmountInCents($option) > 0)
-                        <form method="POST" action="{{ route('premium.donate') }}">
+                    @php($pixAmount = $pixDonations['donation:'.$option] ?? null)
+                    @if ($pixAmount || ($donationsAvailable && \App\Services\StripeBilling::donationAmountInCents($option) > 0))
+                        <form method="POST" action="{{ route($pixAmount ? 'premium.pix.store' : 'premium.donate') }}">
                             @csrf
-                            <input type="hidden" name="option" value="{{ $option }}">
+                            @if ($pixAmount)
+                                <input type="hidden" name="offer" value="donation:{{ $option }}">
+                            @else
+                                <input type="hidden" name="option" value="{{ $option }}">
+                            @endif
                             <button class="w-full rounded-lg border border-indigo-500 px-4 py-3 text-sm font-semibold text-indigo-100 hover:bg-indigo-900/40">
                                 Apoiar com {{ config('premium.currency') === 'BRL' ? 'R$' : (config('premium.currency') === 'USD' ? 'US$' : '€') }} {{ number_format(\App\Services\StripeBilling::donationAmountInCents($option) / 100, 2, ',', '.') }}
+                                @if ($pixAmount) via Pix @endif
                             </button>
                         </form>
                     @endif
@@ -81,25 +107,47 @@
             </div>
         </section>
     @endif
-    @if ($giftsAvailable)
+    @if ($giftsAvailable || $pixGifts !== [])
         <section id="presentear" class="scroll-mt-24 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
             <h2 class="text-xl font-semibold">Presentear com premium</h2>
             <p class="mt-2 text-sm text-zinc-400">Pagamento único de 1, 3 ou 12 meses. Envie o código à pessoa presenteada; ela precisa entrar na própria conta para resgatar. O código vence um ano após a compra e não cria assinatura nem renovação para quem recebe.</p>
             <div class="mt-4 grid gap-3 sm:grid-cols-3">
                 @foreach ([1, 3, 12] as $months)
-                    @if (\App\Services\StripeBilling::giftAmountInCents($months) >= 100 && \App\Services\StripeBilling::giftAmountInCents($months) <= 9999999)
-                        <form method="POST" action="{{ route('premium.gifts.checkout') }}">
+                    @php($pixAmount = $pixGifts['gift:'.$months] ?? null)
+                    @if ($pixAmount || ($giftsAvailable && \App\Services\StripeBilling::giftAmountInCents($months) >= 100 && \App\Services\StripeBilling::giftAmountInCents($months) <= 9999999))
+                        <form method="POST" action="{{ route($pixAmount ? 'premium.pix.store' : 'premium.gifts.checkout') }}">
                             @csrf
-                            <input type="hidden" name="months" value="{{ $months }}">
+                            @if ($pixAmount)
+                                <input type="hidden" name="offer" value="gift:{{ $months }}">
+                            @else
+                                <input type="hidden" name="months" value="{{ $months }}">
+                            @endif
                             <button class="w-full rounded-lg border border-violet-600 px-4 py-3 text-sm font-semibold text-violet-100 hover:bg-violet-900/30">
                                 {{ $months }} {{ $months === 1 ? 'mês' : 'meses' }} · {{ config('premium.currency') }}
                                 {{ number_format(\App\Services\StripeBilling::giftAmountInCents($months) / 100, 2, ',', '.') }}
+                                @if ($pixAmount) via Pix @endif
                             </button>
                         </form>
                     @endif
                 @endforeach
             </div>
-            <p class="mt-2 text-xs text-zinc-500">Confira o preço e confirme a cobrança única na Stripe. Estornos e contestações invalidam o código ou o acesso presenteado.</p>
+            <p class="mt-2 text-xs text-zinc-500">Estornos e contestações invalidam o código ou o acesso presenteado.</p>
+        </section>
+    @endif
+    @if ($pixPayments->isNotEmpty())
+        <section class="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+            <h2 class="text-xl font-semibold">Meus pagamentos por Pix</h2>
+            <ul class="mt-3 space-y-2">
+                @foreach ($pixPayments as $payment)
+                    <li>
+                        <a class="text-sm underline" href="{{ route('premium.pix.show', $payment->id) }}">
+                            {{ \Illuminate\Support\Carbon::parse($payment->created_at)->format('d/m/Y') }}
+                            · R$ {{ number_format($payment->amount_cents / 100, 2, ',', '.') }}
+                            · {{ ['pending' => 'Aguardando', 'paid' => 'Pago', 'refunded' => 'Estornado', 'expired' => 'Expirado'][$payment->status] }}
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
         </section>
     @endif
     <section id="resgatar" class="scroll-mt-24 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">

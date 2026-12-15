@@ -28,8 +28,30 @@ class CashWalletTest extends TestCase
     {
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'cache.default' => 'array']);
+        config(['bounties.enabled' => true]);
         $this->artisan('migrate');
         Storage::fake('local');
+    }
+
+    public function test_paused_bounties_disable_cash_topups_but_accept_confirmations_for_existing_payments(): void
+    {
+        $this->gateway();
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $operation = $this->post(route('cash.quote'), ['kind' => 'topup', 'amount' => '5,00'])->assertOk()->viewData('operation');
+        $this->post(route('cash.execute', $operation->id))->assertRedirect('https://gateway.example/checkout');
+
+        config(['bounties.enabled' => false]);
+        $this->get(route('cash.index'))->assertOk()->assertSeeText('Novas recargas estão pausadas')
+            ->assertDontSeeText('Recarregar Cash')->assertDontSeeText('Voltar ao pagamento')->assertSeeText('Sacar saldo ganho');
+        $this->post(route('cash.quote'), ['kind' => 'topup', 'amount' => '5,00'])->assertServiceUnavailable();
+        $this->post(route('cash.execute', $operation->id))->assertServiceUnavailable();
+        $this->postJson(route('cash.webhook'), [
+            'operation' => $operation->id, 'reference' => 'txn-before-pause', 'currency' => 'BRL', 'amount_cents' => 500,
+        ], ['X-Test-Signature' => 'valid'])->assertNoContent();
+
+        $this->assertSame(420, $this->balance($user, 'purchased'));
+        $this->assertDatabaseCount('cash_operations', 1);
     }
 
     public function test_cash_is_unavailable_without_a_gateway_and_admin_controls_rates(): void

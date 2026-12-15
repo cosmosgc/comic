@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminEnvironmentController;
 use App\Http\Controllers\AdminForumController;
 use App\Http\Controllers\AdminGamificationController;
 use App\Http\Controllers\AdminImportController;
+use App\Http\Controllers\AdminManualPayoutController;
 use App\Http\Controllers\AdminMarketplaceController;
 use App\Http\Controllers\AdminMonetizationController;
 use App\Http\Controllers\AdminPremiumController;
@@ -43,12 +44,14 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PremiumController;
 use App\Http\Controllers\PremiumGiftController;
+use App\Http\Controllers\PremiumPixController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StripeConnectWebhookController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TranslationBountyController;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\EnsureBountiesEnabled;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ComicController::class, 'index'])->name('comics.index');
@@ -60,7 +63,8 @@ Route::middleware('auth')->controller(CashWalletController::class)->group(functi
     Route::post('/painel/cash/cotar', 'quote')->middleware('throttle:12,1')->name('cash.quote');
     Route::post('/painel/cash/{operation}/confirmar', 'execute')->whereUuid('operation')->middleware('throttle:12,1')->name('cash.execute');
     Route::post('/painel/cash/{operation}/consultar-recarga', 'refreshTopUp')->whereUuid('operation')->middleware('throttle:6,1')->name('cash.topup.refresh');
-    Route::post('/bounties/{bounty}/reservar-cash', 'reserve')->whereNumber('bounty')->middleware('throttle:12,1')->name('cash.reserve');
+    Route::post('/bounties/{bounty}/reservar-cash', 'reserve')->whereNumber('bounty')
+        ->middleware([EnsureBountiesEnabled::class, 'throttle:12,1'])->name('cash.reserve');
 });
 Route::middleware(['auth', AdminMiddleware::class])->controller(CashWalletController::class)->group(function () {
     Route::get('/admin/cash', 'settings')->name('admin.cash.settings');
@@ -70,7 +74,8 @@ Route::middleware(['auth', AdminMiddleware::class])->controller(CashWalletContro
 });
 Route::post('/bounties/pagamentos/webhook', [BountyPaymentController::class, 'webhook'])->name('bounties.payments.webhook');
 Route::middleware('auth')->group(function () {
-    Route::post('/bounties/{bounty}/aportes', [BountyPaymentController::class, 'contribute'])->whereNumber('bounty')->middleware('throttle:12,1')->name('bounties.payments.contribute');
+    Route::post('/bounties/{bounty}/aportes', [BountyPaymentController::class, 'contribute'])->whereNumber('bounty')
+        ->middleware([EnsureBountiesEnabled::class, 'throttle:12,1'])->name('bounties.payments.contribute');
     Route::post('/bounties/aportes/{payment}/devolver', [BountyPaymentController::class, 'refund'])->whereUuid('payment')->middleware('throttle:12,1')->name('bounties.payments.refund');
 });
 Route::post('/admin/bounties/{bounty}/repassar', [BountyPaymentController::class, 'payout'])->whereNumber('bounty')
@@ -79,18 +84,20 @@ Route::prefix('bounties')->name('bounties.')->controller(TranslationBountyContro
     Route::get('/', 'index')->name('index');
     Route::middleware('auth')->group(function () {
         Route::get('/meus', 'mine')->name('mine');
-        Route::get('/novo', 'create')->name('create');
-        Route::post('/', 'save')->name('store');
-        Route::post('/previa', 'preview')->middleware('throttle:6,1')->name('preview');
-        Route::get('/{bounty}/editar', 'edit')->whereNumber('bounty')->name('edit');
-        Route::patch('/{bounty}', 'save')->whereNumber('bounty')->name('update');
-        Route::post('/{bounty}/contribuir', 'contribute')->whereNumber('bounty')->middleware('throttle:12,1')->name('contribute');
-        Route::get('/{bounty}/traduzir', 'upload')->whereNumber('bounty')->name('upload');
-        Route::post('/{bounty}/submissoes', 'submit')->whereNumber('bounty')->middleware('throttle:10,1')->name('submissions.store');
         Route::get('/submissoes/{submission}', 'submission')->name('submissions.show');
         Route::get('/submissoes/{submission}/paginas/{page}', 'page')->whereNumber('page')->name('submissions.page');
-        Route::post('/submissoes/{submission}/paginas', 'append')->name('submissions.append');
-        Route::post('/submissoes/{submission}/enviar', 'finish')->name('submissions.finish');
+        Route::middleware(EnsureBountiesEnabled::class)->group(function () {
+            Route::get('/novo', 'create')->name('create');
+            Route::post('/', 'save')->name('store');
+            Route::post('/previa', 'preview')->middleware('throttle:6,1')->name('preview');
+            Route::get('/{bounty}/editar', 'edit')->whereNumber('bounty')->name('edit');
+            Route::patch('/{bounty}', 'save')->whereNumber('bounty')->name('update');
+            Route::post('/{bounty}/contribuir', 'contribute')->whereNumber('bounty')->middleware('throttle:12,1')->name('contribute');
+            Route::get('/{bounty}/traduzir', 'upload')->whereNumber('bounty')->name('upload');
+            Route::post('/{bounty}/submissoes', 'submit')->whereNumber('bounty')->middleware('throttle:10,1')->name('submissions.store');
+            Route::post('/submissoes/{submission}/paginas', 'append')->name('submissions.append');
+            Route::post('/submissoes/{submission}/enviar', 'finish')->name('submissions.finish');
+        });
     });
     Route::get('/{bounty}', 'show')->whereNumber('bounty')->name('show');
 });
@@ -103,6 +110,8 @@ Route::prefix('admin/bounties')->name('admin.bounties.')->middleware(['auth', Ad
         Route::patch('/{bounty}/referencia', 'correctReference')->name('reference');
     });
 Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
+Route::post('/pushinpay/webhook', [PremiumPixController::class, 'webhook'])
+    ->middleware('throttle:120,1,pushinpay-webhook')->name('pushinpay.webhook');
 Route::post('/stripe/connect/webhook', [StripeConnectWebhookController::class, 'connected'])->name('stripe.connect.webhook');
 Route::post('/stripe/connect/platform/webhook', [StripeConnectWebhookController::class, 'platform'])->name('stripe.connect.platform.webhook');
 Route::post('/stripe/connect/live/webhook', [StripeConnectWebhookController::class, 'liveConnected'])->name('stripe.connect.live.webhook');
@@ -135,6 +144,10 @@ Route::middleware('auth')->prefix('premium')->name('premium.')->group(function (
     Route::post('/gifts/checkout', [PremiumGiftController::class, 'checkout'])->middleware('throttle:6,1')->name('gifts.checkout');
     Route::post('/gifts/redeem', [PremiumGiftController::class, 'redeem'])->middleware('throttle:6,1')->name('gifts.redeem');
     Route::post('/portal', [PremiumController::class, 'portal'])->middleware('throttle:6,1')->name('portal');
+    Route::post('/pix', [PremiumPixController::class, 'store'])->middleware('throttle:6,1,premium-pix-store')->name('pix.store');
+    Route::get('/pix/{payment}', [PremiumPixController::class, 'show'])->whereUuid('payment')->name('pix.show');
+    Route::post('/pix/{payment}/consultar', [PremiumPixController::class, 'refresh'])
+        ->whereUuid('payment')->middleware('throttle:6,1,premium-pix-refresh')->name('pix.refresh');
 });
 
 Route::prefix('admin/premium')->name('admin.premium.')->middleware(['auth', AdminMiddleware::class])->group(function () {
@@ -147,6 +160,13 @@ Route::get('/admin/monetizacao', AdminMonetizationController::class)
     ->middleware(['auth', AdminMiddleware::class])->name('admin.monetization');
 Route::post('/admin/monetizacao/capital-de-giro', [AdminMonetizationController::class, 'updateWorkingCapital'])
     ->middleware(['auth', AdminMiddleware::class])->name('admin.monetization.working-capital');
+Route::prefix('admin/monetizacao/repasses')->name('admin.monetization.payouts.')
+    ->middleware(['auth', AdminMiddleware::class])->controller(AdminManualPayoutController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/carteiras/{wallet}/reservar', 'store')->whereNumber('wallet')->name('store');
+        Route::post('/{operation}/confirmar', 'confirm')->whereUuid('operation')->name('confirm');
+        Route::post('/{operation}/cancelar', 'cancel')->whereUuid('operation')->name('cancel');
+    });
 
 Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->controller(AdminController::class)->group(function () {
     Route::get('/', 'users')->name('admin.users.index');

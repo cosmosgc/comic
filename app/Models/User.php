@@ -61,6 +61,7 @@ class User extends Authenticatable
             'last_active_on' => 'date',
             'showcase_badges' => 'array',
             'premium_gift_expires_at' => 'datetime',
+            'premium_pix_expires_at' => 'datetime',
             'stripe_checkout_attempt' => 'array',
             'show_premium_badge' => 'boolean',
             'premium_marketing_emails' => 'boolean',
@@ -357,7 +358,8 @@ class User extends Authenticatable
     public function hasPremium(): bool
     {
         return in_array($this->premium_status, ['active', 'trialing'], true)
-            || ($this->premium_gift_expires_at?->isFuture() ?? false);
+            || ($this->premium_gift_expires_at?->isFuture() ?? false)
+            || ($this->premium_pix_expires_at?->isFuture() ?? false);
     }
 
     public function profileFrame(): string

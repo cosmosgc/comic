@@ -23,7 +23,9 @@
         @if ($bounty->comic_id) <a class="btn-primary" href="{{ route('comics.showById', $bounty->comic_id) }}">Ler tradução aprovada</a> @endif
         @if ($bounty->closing_reason) <p>{{ $bounty->closing_reason }}</p> @endif
         @if (session('success')) <p role="status">{{ session('success') }}</p> @endif
-        @if ($bounty->acceptsSubmissions())
+        @if (! config('bounties.enabled'))
+            <p>Novos aportes e envios estão temporariamente pausados.</p>
+        @elseif ($bounty->acceptsSubmissions())
             <div class="flex flex-wrap gap-3">
                 <a class="btn-primary" href="{{ route('bounties.upload', $bounty) }}">Enviar tradução</a>
                 @if ($bounty->user_id && auth()->id() === $bounty->user_id)

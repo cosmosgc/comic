@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -112,14 +111,13 @@ class Collection extends Model
             ->orderBy('collection_comic.order')
             ->orderBy('collection_comic.comic_id')
             ->get(['collection_comic.collection_id', 'collection_comic.comic_id',
-                'collections.premium_cover_comic_id', 'users.premium_status', 'users.premium_gift_expires_at'])
+                'collections.premium_cover_comic_id', 'users.premium_status', 'users.premium_gift_expires_at',
+                'users.premium_pix_expires_at'])
             ->groupBy('collection_id')
             ->map(function ($rows): int {
                 $first = $rows->first();
-                $premium = in_array($first->premium_status, ['active', 'trialing'], true)
-                    || ($first->premium_gift_expires_at
-                        && Carbon::parse($first->premium_gift_expires_at)->isFuture());
-                $chosen = $premium ? $first->premium_cover_comic_id : null;
+                $owner = (new User)->setRawAttributes((array) $first);
+                $chosen = $owner->hasPremium() ? $first->premium_cover_comic_id : null;
 
                 return (int) ($rows->firstWhere('comic_id', $chosen)?->comic_id ?? $first->comic_id);
             });

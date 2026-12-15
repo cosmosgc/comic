@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-15-premium-pix-pushinpay",
+    "pr": null,
+    "title": "Premium via Pix com PushinPay",
+    "date": "2026-12-15",
+    "category": "Added",
+    "tags": ["monetização", "premium"],
+    "summary": "Quando habilitado, um Pix em reais libera 30 dias de Premium.",
+    "body": "Gere o QR Code ou use o Pix copia e cola. O acesso começa após a confirmação da PushinPay, sem renovação automática."
+}

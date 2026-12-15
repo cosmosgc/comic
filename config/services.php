@@ -32,6 +32,12 @@ return [
         'enabled' => env('STRIPE_ENABLED', false) === true,
     ],
 
+    'pushinpay' => [
+        'enabled' => env('PUSHINPAY_ENABLED', false) === true,
+        'token' => env('PUSHINPAY_TOKEN'),
+        'webhook_secret' => env('PUSHINPAY_WEBHOOK_SECRET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

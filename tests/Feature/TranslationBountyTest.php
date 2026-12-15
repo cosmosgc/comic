@@ -23,8 +23,41 @@ class TranslationBountyTest extends TestCase
     {
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'cache.default' => 'array']);
+        config(['bounties.enabled' => true]);
         $this->artisan('migrate');
         Storage::fake('local');
+    }
+
+    public function test_paused_bounties_block_new_activity_but_preserve_history_and_refunds(): void
+    {
+        $requester = User::factory()->create();
+        $contributor = User::factory()->create(['experience' => 90]);
+        $admin = User::factory()->create(['admin_level' => 1]);
+        $this->actingAs($requester)->post(route('bounties.store'), $this->fields())->assertRedirect();
+        $bounty = TranslationBounty::query()->sole();
+        $this->actingAs($contributor)->post(route('bounties.contribute', $bounty), [
+            'points' => 35, 'attempt' => (string) Str::uuid(),
+        ])->assertRedirect();
+
+        config(['bounties.enabled' => false]);
+        $this->get(route('bounties.index'))->assertOk()
+            ->assertSeeText('Os bounties estão temporariamente pausados.')->assertDontSeeText('Pedir tradução');
+        $this->get(route('bounties.show', $bounty))->assertOk()
+            ->assertDontSeeText('Enviar tradução')->assertDontSeeText('Reservar pontos');
+        $this->get(route('bounties.mine'))->assertOk()->assertSeeText($bounty->title);
+        $this->get(route('bounties.create'))->assertServiceUnavailable();
+        $this->post(route('bounties.store'), $this->fields())->assertServiceUnavailable();
+        $this->post(route('bounties.contribute', $bounty))->assertServiceUnavailable();
+        $this->post(route('bounties.payments.contribute', $bounty))->assertServiceUnavailable();
+        $this->post(route('cash.reserve', $bounty))->assertServiceUnavailable();
+        $this->post(route('bounties.submissions.store', $bounty))->assertServiceUnavailable();
+        $this->assertDatabaseCount('translation_bounties', 1);
+        $this->assertSame(-35, $contributor->fresh()->bounty_point_adjustment);
+
+        $this->actingAs($admin)->post(route('admin.bounties.cancel', $bounty), [
+            'reason' => 'Encerrado durante a pausa.',
+        ])->assertRedirect();
+        $this->assertSame(0, $contributor->fresh()->bounty_point_adjustment);
     }
 
     public function test_points_are_reserved_once_and_released_to_the_only_approved_translator(): void

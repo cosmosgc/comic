@@ -3,9 +3,15 @@
 @section('content')
     <div class="mx-auto max-w-5xl space-y-5">
         <h1 class="text-3xl font-bold">Bounties de tradução</h1>
-        <p>Peça uma tradução, contribua com pontos ou envie uma tradução para revisão.</p>
+        @if (config('bounties.enabled'))
+            <p>Peça uma tradução, contribua com pontos ou envie uma tradução para revisão.</p>
+        @else
+            <p>Os bounties estão temporariamente pausados. Você ainda pode consultar os pedidos anteriores.</p>
+        @endif
         <div class="flex flex-wrap gap-3">
-            <a class="btn-primary" href="{{ route('bounties.create') }}">Pedir tradução</a>
+            @if (config('bounties.enabled'))
+                <a class="btn-primary" href="{{ route('bounties.create') }}">Pedir tradução</a>
+            @endif
             @auth <a class="btn-outline" href="{{ route('bounties.mine') }}">Meus bounties</a> @endauth
         </div>
         <form class="flex flex-wrap items-end gap-3">

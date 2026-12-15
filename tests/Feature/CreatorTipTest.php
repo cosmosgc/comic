@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class CreatorTipTest extends TestCase
@@ -23,6 +24,7 @@ class CreatorTipTest extends TestCase
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',
             'services.stripe.enabled' => true,
+            'stripe_connect.paused' => false,
             'stripe_connect.enabled' => true,
             'stripe_connect.secret' => 'sk_test_example',
             'stripe_connect.livemode' => false,
@@ -92,9 +94,11 @@ class CreatorTipTest extends TestCase
         ])->assertInvalid(['amount']);
     }
 
-    public function test_disabled_stripe_blocks_new_tips_and_creator_onboarding(): void
+    #[TestWith(['services.stripe.enabled', false])]
+    #[TestWith(['stripe_connect.paused', true])]
+    public function test_disabled_tip_offers_block_new_payments_and_onboarding(string $setting, bool $value): void
     {
-        config(['services.stripe.enabled' => false]);
+        config([$setting => $value]);
         $creator = User::factory()->create();
         $this->account($creator);
         $this->actingAs(User::factory()->create());
@@ -104,6 +108,7 @@ class CreatorTipTest extends TestCase
             'amount' => 1000, 'commission' => 100, 'estimated_fee' => 79, 'attempt' => (string) Str::uuid(),
         ])->assertNotFound();
         $this->post(route('tips.onboarding'), ['eligible' => 1])->assertNotFound();
+        $this->get(route('member.monetization'))->assertOk()->assertSeeText('Relatório mensal de gorjetas');
 
         $this->assertDatabaseCount('creator_tips', 0);
         $this->assertDatabaseCount('creator_tip_accounts', 1);

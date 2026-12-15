@@ -33,7 +33,7 @@ class CashWalletController extends Controller
 
         return view('cash.index', [
             'wallets' => $wallets, 'gateways' => array_keys($gateways), 'quoteGateways' => $quoteGateways,
-            'checkoutGateways' => array_keys($cash->gatewaysForNewOperations()),
+            'checkoutGateways' => config('bounties.enabled') ? array_keys($cash->gatewaysForNewOperations()) : [],
             'topUpLookups' => $topUpLookups,
             'defaultGateway' => $cash->enrollmentGateway() ?? ($quoteGateways[0] ?? null),
             'entries' => $entries, 'pending' => $pending,
@@ -119,7 +119,7 @@ class CashWalletController extends Controller
             COALESCE(SUM(reversal_debt), 0) AS reversal_debt, COUNT(CASE WHEN reversal_debt > 0 THEN 1 END) AS debt_accounts')->first();
 
         $base = DB::table('cash_operations')->where('cash_operations.gateway', $account);
-        $pendingWithdrawals = (clone $base)->where('kind', 'withdrawal')->where('status', 'pending')->count();
+        $pendingWithdrawals = (clone $base)->where('kind', 'withdrawal')->where('is_manual', false)->where('status', 'pending')->count();
         $operations = $base->leftJoin('cash_wallets', 'cash_wallets.id', '=', 'cash_operations.cash_wallet_id')
             ->leftJoin('users', 'users.id', '=', 'cash_wallets.user_id')
             ->select('cash_operations.id', 'cash_operations.kind', 'cash_operations.status', 'cash_operations.units',

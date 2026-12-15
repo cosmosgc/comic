@@ -88,6 +88,8 @@
                 <h2 id="meu-premium" class="text-lg font-bold">Meu Premium</h2>
                 @if ($hasSubscription)
                     <p class="mt-2 text-sm font-semibold text-amber-200">Assinatura ativa</p>
+                @elseif ($user->premium_pix_expires_at?->isFuture())
+                    <p class="mt-2 text-sm font-semibold text-amber-200">Premium por Pix até {{ $user->premium_pix_expires_at->format('d/m/Y') }}. Sem renovação automática.</p>
                 @elseif ($user->hasPremium())
                     <p class="mt-2 text-sm font-semibold text-amber-200">Presente ativo até {{ $user->premium_gift_expires_at->format('d/m/Y') }}. Sem renovação automática.</p>
                 @else
@@ -106,6 +108,9 @@
                     @endif
                     @if (! $hasSubscription && $subscriptionsAvailable)
                         <a href="{{ route('premium.index') }}#planos" class="btn-primary">Ver planos e assinar</a>
+                    @endif
+                    @if (! $user->hasPremium() && $pixAvailable)
+                        <a href="{{ route('premium.index') }}#pix" class="btn-primary">Comprar Premium via Pix</a>
                     @endif
                     <a href="{{ route('premium.index') }}" class="text-indigo-200 hover:underline">Ver benefícios e detalhes</a>
                 </div>

@@ -9,6 +9,7 @@
                 <div class="flex flex-wrap gap-2">
                     <a class="admin-btn admin-btn-secondary" href="{{ route('admin.cash.settings') }}">Taxas da carteira</a>
                     <a class="admin-btn admin-btn-secondary" href="{{ route('admin.bounties.index') }}">Bounties</a>
+                    <a class="admin-btn admin-btn-secondary" href="{{ route('admin.monetization.payouts.index') }}">Repasses pendentes</a>
                 </div>
                 <p class="text-sm opacity-75">Os saldos abaixo refletem o registro interno da conta selecionada. Eles não representam o saldo bancário nem somam contas ou ambientes diferentes.</p>
                 @if ($errors->any())
