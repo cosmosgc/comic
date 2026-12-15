@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-14-stripe-opcional",
+    "pr": null,
+    "title": "Stripe opcional para novos pagamentos",
+    "date": "2026-12-14",
+    "category": "Changed",
+    "tags": ["monetização", "premium", "bounties"],
+    "summary": "A Stripe fica desativada por padrão para novas operações.",
+    "body": "No servidor, STRIPE_ENABLED=true libera a Stripe para as modalidades já configuradas. Com a opção desativada, o portal de assinantes, o resgate de presentes já pagos e a conciliação de operações anteriores continuam disponíveis onde aplicável."
+}

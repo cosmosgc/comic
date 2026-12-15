@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminCreatorTipController;
+use App\Http\Controllers\AdminEnvironmentController;
 use App\Http\Controllers\AdminForumController;
 use App\Http\Controllers\AdminGamificationController;
 use App\Http\Controllers\AdminImportController;
@@ -16,6 +17,8 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\BountyPaymentController;
+use App\Http\Controllers\CashWalletController;
 use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\ComicController;
@@ -44,10 +47,61 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StripeConnectWebhookController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\TranslationBountyController;
 use App\Http\Middleware\AdminMiddleware;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ComicController::class, 'index'])->name('comics.index');
+Route::post('/cash/webhook', [CashWalletController::class, 'webhook'])->name('cash.webhook');
+Route::post('/cash/webhook/{gateway}', [CashWalletController::class, 'webhook'])
+    ->where('gateway', '[A-Za-z0-9:_-]{1,100}')->name('cash.webhook.gateway');
+Route::middleware('auth')->controller(CashWalletController::class)->group(function () {
+    Route::get('/painel/cash', 'index')->name('cash.index');
+    Route::post('/painel/cash/cotar', 'quote')->middleware('throttle:12,1')->name('cash.quote');
+    Route::post('/painel/cash/{operation}/confirmar', 'execute')->whereUuid('operation')->middleware('throttle:12,1')->name('cash.execute');
+    Route::post('/painel/cash/{operation}/consultar-recarga', 'refreshTopUp')->whereUuid('operation')->middleware('throttle:6,1')->name('cash.topup.refresh');
+    Route::post('/bounties/{bounty}/reservar-cash', 'reserve')->whereNumber('bounty')->middleware('throttle:12,1')->name('cash.reserve');
+});
+Route::middleware(['auth', AdminMiddleware::class])->controller(CashWalletController::class)->group(function () {
+    Route::get('/admin/cash', 'settings')->name('admin.cash.settings');
+    Route::post('/admin/cash', 'saveSettings')->name('admin.cash.update');
+    Route::get('/admin/cash/operacoes', 'report')->name('admin.cash.report');
+    Route::post('/admin/cash/operacoes/conciliar-saques', 'reconcileWithdrawals')->middleware('throttle:3,1')->name('admin.cash.reconcile-withdrawals');
+});
+Route::post('/bounties/pagamentos/webhook', [BountyPaymentController::class, 'webhook'])->name('bounties.payments.webhook');
+Route::middleware('auth')->group(function () {
+    Route::post('/bounties/{bounty}/aportes', [BountyPaymentController::class, 'contribute'])->whereNumber('bounty')->middleware('throttle:12,1')->name('bounties.payments.contribute');
+    Route::post('/bounties/aportes/{payment}/devolver', [BountyPaymentController::class, 'refund'])->whereUuid('payment')->middleware('throttle:12,1')->name('bounties.payments.refund');
+});
+Route::post('/admin/bounties/{bounty}/repassar', [BountyPaymentController::class, 'payout'])->whereNumber('bounty')
+    ->middleware(['auth', AdminMiddleware::class, 'throttle:12,1'])->name('admin.bounties.payout');
+Route::prefix('bounties')->name('bounties.')->controller(TranslationBountyController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::middleware('auth')->group(function () {
+        Route::get('/meus', 'mine')->name('mine');
+        Route::get('/novo', 'create')->name('create');
+        Route::post('/', 'save')->name('store');
+        Route::post('/previa', 'preview')->middleware('throttle:6,1')->name('preview');
+        Route::get('/{bounty}/editar', 'edit')->whereNumber('bounty')->name('edit');
+        Route::patch('/{bounty}', 'save')->whereNumber('bounty')->name('update');
+        Route::post('/{bounty}/contribuir', 'contribute')->whereNumber('bounty')->middleware('throttle:12,1')->name('contribute');
+        Route::get('/{bounty}/traduzir', 'upload')->whereNumber('bounty')->name('upload');
+        Route::post('/{bounty}/submissoes', 'submit')->whereNumber('bounty')->middleware('throttle:10,1')->name('submissions.store');
+        Route::get('/submissoes/{submission}', 'submission')->name('submissions.show');
+        Route::get('/submissoes/{submission}/paginas/{page}', 'page')->whereNumber('page')->name('submissions.page');
+        Route::post('/submissoes/{submission}/paginas', 'append')->name('submissions.append');
+        Route::post('/submissoes/{submission}/enviar', 'finish')->name('submissions.finish');
+    });
+    Route::get('/{bounty}', 'show')->whereNumber('bounty')->name('show');
+});
+Route::prefix('admin/bounties')->name('admin.bounties.')->middleware(['auth', AdminMiddleware::class])
+    ->controller(TranslationBountyController::class)->group(function () {
+        Route::get('/', 'queue')->name('index');
+        Route::post('/expirar', 'runExpiry')->name('expire');
+        Route::post('/submissoes/{submission}', 'decide')->name('decide');
+        Route::post('/{bounty}/cancelar', 'close')->name('cancel');
+        Route::patch('/{bounty}/referencia', 'correctReference')->name('reference');
+    });
 Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 Route::post('/stripe/connect/webhook', [StripeConnectWebhookController::class, 'connected'])->name('stripe.connect.webhook');
 Route::post('/stripe/connect/platform/webhook', [StripeConnectWebhookController::class, 'platform'])->name('stripe.connect.platform.webhook');
@@ -91,6 +145,8 @@ Route::prefix('admin/premium')->name('admin.premium.')->middleware(['auth', Admi
 
 Route::get('/admin/monetizacao', AdminMonetizationController::class)
     ->middleware(['auth', AdminMiddleware::class])->name('admin.monetization');
+Route::post('/admin/monetizacao/capital-de-giro', [AdminMonetizationController::class, 'updateWorkingCapital'])
+    ->middleware(['auth', AdminMiddleware::class])->name('admin.monetization.working-capital');
 
 Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->controller(AdminController::class)->group(function () {
     Route::get('/', 'users')->name('admin.users.index');
@@ -157,6 +213,8 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->controller
     Route::post('/deploy/run', 'runDeploy')->name('admin.deploy.run');
     Route::get('/deploy/status/{id}', 'deployStatus')->name('admin.deploy.status');
     Route::post('/deploy/cancel/{id}', 'cancelDeploy')->name('admin.deploy.cancel');
+    Route::get('/deploy/env', [AdminEnvironmentController::class, 'show'])->name('admin.environment.show');
+    Route::post('/deploy/env', [AdminEnvironmentController::class, 'update'])->middleware('throttle:8,1')->name('admin.environment.update');
     Route::get('/changelogs', 'changelogs')->name('admin.changelogs');
     Route::post('/changelogs/import', 'changelogImport')->name('admin.changelogs.import');
     Route::get('/changelogs/create', 'changelogCreate')->name('admin.changelogs.create');

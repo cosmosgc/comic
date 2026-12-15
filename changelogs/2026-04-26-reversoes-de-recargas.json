@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-reversoes-de-recargas",
+    "pr": null,
+    "title": "Reversões de recargas no extrato",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["bounties", "monetização"],
+    "summary": "A carteira registra estornos e contestações definitivamente perdidas sem debitar o mesmo evento duas vezes.",
+    "body": "O valor revertido é deduzido do saldo comprado. Se parte do saldo já tiver sido usada, surge uma pendência que precisa ser regularizada antes de novos aportes ou saques."
+}

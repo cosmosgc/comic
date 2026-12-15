@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-14-capital-de-giro",
+    "pr": null,
+    "title": "Capital de giro no painel de monetização",
+    "date": "2026-12-14",
+    "category": "Added",
+    "tags": ["admin", "monetização"],
+    "summary": "O painel compara o caixa disponível com a meta operacional e mostra quanto falta.",
+    "body": "A administração informa o saldo disponível no banco e no provedor, as despesas e uma reserva extra. A meta inclui os compromissos da carteira da conta ativa em produção e fica marcada como parcial quando esses compromissos não podem ser calculados."
+}

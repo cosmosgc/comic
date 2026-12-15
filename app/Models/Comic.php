@@ -305,6 +305,18 @@ class Comic extends Model
         return $this->hasMany(Page::class);
     }
 
+    public function syncTagNames(?string $raw): void
+    {
+        $ids = [];
+        foreach (explode(',', (string) $raw) as $name) {
+            $name = trim($name);
+            if ($name !== '') {
+                $ids[] = Tag::findOrCreateCategorized($name)->id;
+            }
+        }
+        $this->tags()->sync($ids);
+    }
+
     public function pageCount(): int
     {
         return $this->pages()->count();

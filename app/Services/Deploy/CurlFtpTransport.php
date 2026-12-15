@@ -23,6 +23,7 @@ class CurlFtpTransport implements FtpTransport
         protected bool $verifySsl = false,
         protected int $timeout = 30,
         protected bool $freshConnection = false,
+        protected string $tlsHostname = '',
     ) {
         if (! function_exists('curl_init')) {
             throw new DeployException('PHP cURL extension (ext-curl) is required for FTP deployment.');
@@ -33,12 +34,15 @@ class CurlFtpTransport implements FtpTransport
         if ($this->host === '') {
             throw new DeployException('FTP host is not configured (FTP_HOST).');
         }
+        if ($this->tlsHostname !== '' && (! $this->ssl || ! preg_match('/\A[a-z0-9.-]+\z/i', $this->tlsHostname))) {
+            throw new DeployException('Nome do certificado FTPS inválido.');
+        }
     }
 
     /**
      * Build the transport from the `config('deploy')` shape.
      *
-     * @param  array{host?: string, port?: int, username?: string, password?: string, ssl?: bool, verify_ssl?: bool, timeout?: int, fresh_connection?: bool}  $config
+     * @param  array{host?: string, port?: int, username?: string, password?: string, ssl?: bool, verify_ssl?: bool, timeout?: int, fresh_connection?: bool, tls_hostname?: string}  $config
      *
      * @throws DeployException
      */
@@ -53,6 +57,7 @@ class CurlFtpTransport implements FtpTransport
             verifySsl: (bool) ($config['verify_ssl'] ?? false),
             timeout: (int) ($config['timeout'] ?? 30),
             freshConnection: (bool) ($config['fresh_connection'] ?? false),
+            tlsHostname: trim((string) ($config['tls_hostname'] ?? '')),
         );
     }
 
@@ -90,21 +95,65 @@ class CurlFtpTransport implements FtpTransport
         }
 
         try {
-            $this->perform(
-                $this->encodePath($remotePath),
-                function ($ch) use ($handle, $localFile) {
-                    curl_setopt($ch, CURLOPT_UPLOAD, true);
-                    // Create missing remote dirs and retry (value 2; the newer
-                    // _ALL alias for this mode isn't defined in PHP).
-                    curl_setopt($ch, CURLOPT_FTP_CREATE_MISSING_DIRS, CURLFTP_CREATE_DIR_RETRY);
-                    curl_setopt($ch, CURLOPT_INFILE, $handle);
-                    curl_setopt($ch, CURLOPT_INFILESIZE, filesize($localFile));
-                },
-                "upload {$remotePath}"
-            );
+            $this->upload($handle, filesize($localFile), $remotePath);
         } finally {
             fclose($handle);
         }
+    }
+
+    public function writeContents(string $contents, string $path): void
+    {
+        $handle = fopen('php://memory', 'w+b');
+        if ($handle === false) {
+            throw new DeployException('Não foi possível preparar a transferência.');
+        }
+        try {
+            if (fwrite($handle, $contents) !== strlen($contents)) {
+                throw new DeployException('Não foi possível preparar o conteúdo.');
+            }
+            $this->upload($handle, strlen($contents), $path);
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    public function renameFile(string $from, string $to): void
+    {
+        $this->fileCommands([$from, $to], ["RNFR {$from}", "RNTO {$to}"]);
+    }
+
+    public function restrictFile(string $path): void
+    {
+        $this->fileCommands([$path], ["SITE CHMOD 600 {$path}"]);
+    }
+
+    public function deleteFile(string $path): void
+    {
+        $this->fileCommands([$path], ["DELE {$path}"]);
+    }
+
+    private function upload($handle, int $size, string $path): void
+    {
+        $this->perform($this->encodePath($path), function ($ch) use ($handle, $size) {
+            rewind($handle);
+            curl_setopt($ch, CURLOPT_UPLOAD, true);
+            curl_setopt($ch, CURLOPT_FTP_CREATE_MISSING_DIRS, CURLFTP_CREATE_DIR_RETRY);
+            curl_setopt($ch, CURLOPT_INFILE, $handle);
+            curl_setopt($ch, CURLOPT_INFILESIZE, $size);
+        }, "upload {$path}");
+    }
+
+    private function fileCommands(array $paths, array $commands): void
+    {
+        foreach ($paths as $path) {
+            if (! str_starts_with($path, '/') || preg_match('/[\x00-\x1f\x7f]/', $path)) {
+                throw new DeployException('Caminho FTPS inválido.');
+            }
+        }
+        $this->perform('/', function ($ch) use ($commands) {
+            curl_setopt($ch, CURLOPT_NOBODY, true);
+            curl_setopt($ch, CURLOPT_POSTQUOTE, $commands);
+        }, 'file commands');
     }
 
     public function mkdir(string $path): void
@@ -243,7 +292,12 @@ class CurlFtpTransport implements FtpTransport
     protected function setupHandle($ch, string $encodedPath): void
     {
         curl_reset($ch);
-        curl_setopt($ch, CURLOPT_URL, "ftp://{$this->host}:{$this->port}{$encodedPath}");
+        $hostname = $this->tlsHostname ?: $this->host;
+        curl_setopt($ch, CURLOPT_URL, "ftp://{$hostname}:{$this->port}{$encodedPath}");
+        if ($hostname !== $this->host) {
+            $address = filter_var($this->host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? '['.$this->host.']' : $this->host;
+            curl_setopt($ch, CURLOPT_CONNECT_TO, ["{$hostname}:{$this->port}:{$address}:{$this->port}"]);
+        }
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_USERPWD, "{$this->username}:{$this->password}");
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, min(15, $this->timeout));
@@ -251,6 +305,7 @@ class CurlFtpTransport implements FtpTransport
 
         if ($this->ssl) {
             curl_setopt($ch, CURLOPT_USE_SSL, CURLUSESSL_ALL);
+            curl_setopt($ch, CURLOPT_FTPSSLAUTH, CURLFTPAUTH_TLS);
             if (! $this->verifySsl) {
                 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
                 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);

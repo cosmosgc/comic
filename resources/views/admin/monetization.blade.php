@@ -5,6 +5,8 @@
 
 @section('content')
     <div class="space-y-5">
+        @include('admin.working-capital')
+
         <div class="admin-card">
             <div class="admin-card-body">
                 <form method="GET" action="{{ route('admin.monetization') }}" class="flex flex-wrap items-end gap-3">

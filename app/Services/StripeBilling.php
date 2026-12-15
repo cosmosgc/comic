@@ -14,7 +14,8 @@ class StripeBilling
 {
     public function configured(): bool
     {
-        return (bool) config('premium.enabled')
+        return config('services.stripe.enabled')
+            && config('premium.enabled')
             && filled(config('premium.stripe_secret'))
             && filled(config('premium.stripe_webhook_secret'))
             && in_array(config('premium.currency'), ['BRL', 'USD', 'EUR'], true)
@@ -47,7 +48,8 @@ class StripeBilling
 
     public function donationsConfigured(): bool
     {
-        return (bool) config('premium.donations_enabled')
+        return config('services.stripe.enabled')
+            && config('premium.donations_enabled')
             && filled(config('premium.stripe_secret'))
             && in_array(config('premium.currency'), ['BRL', 'USD', 'EUR'], true)
             && (self::donationAmountInCents('small') > 0

@@ -81,6 +81,22 @@ class ImageStore
         }
     }
 
+    public static function copyInStorage(string $source, string $directory): string
+    {
+        $extension = self::EXTENSIONS[(new \Symfony\Component\HttpFoundation\File\File($source))->getMimeType()] ?? null;
+        if ($extension === null) {
+            throw new RuntimeException('Formato de imagem não permitido.');
+        }
+        $directory = trim($directory, '/');
+        File::ensureDirectoryExists(public_path('storage/'.$directory));
+        $relative = $directory.'/'.bin2hex(random_bytes(12)).'.'.$extension;
+        if (! File::copy($source, public_path('storage/'.$relative))) {
+            throw new RuntimeException('Não foi possível copiar a imagem.');
+        }
+
+        return $relative;
+    }
+
     /**
      * Extension derived from the detected MIME type — never from the
      * client-supplied filename.

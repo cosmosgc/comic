@@ -19,6 +19,7 @@ class PremiumGiftTest extends TestCase
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         $this->artisan('migrate');
         config([
+            'services.stripe.enabled' => true,
             'premium.enabled' => true,
             'premium.gifts_enabled' => true,
             'premium.stripe_secret' => 'sk_test_example',
@@ -34,6 +35,7 @@ class PremiumGiftTest extends TestCase
         $buyer = User::factory()->create();
         $recipient = User::factory()->create();
         $gift = $this->buyGift($buyer);
+        config(['services.stripe.enabled' => false]);
         $session = $this->giftSession($gift, $buyer);
         Http::fake(['api.stripe.com/v1/checkout/sessions/cs_gift' => Http::response($session)]);
 

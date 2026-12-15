@@ -25,6 +25,7 @@ class PremiumTest extends TestCase
         config(['database.connections.sqlite.database' => ':memory:']);
         $this->artisan('migrate');
         config([
+            'services.stripe.enabled' => true,
             'premium.enabled' => true,
             'premium.stripe_secret' => 'sk_test_example',
             'premium.stripe_webhook_secret' => 'whsec_example',
@@ -95,6 +96,25 @@ class PremiumTest extends TestCase
         $event['data']['object']['status'] = 'active';
         $this->signedEvent($event)->assertOk();
         $this->assertFalse($user->fresh()->hasPremium());
+    }
+
+    public function test_disabled_stripe_blocks_new_premium_checkouts_and_donations(): void
+    {
+        config([
+            'services.stripe.enabled' => false,
+            'premium.donations_enabled' => true,
+            'premium.gifts_enabled' => true,
+        ]);
+        Http::preventStrayRequests();
+        $this->actingAs(User::factory()->create());
+
+        $this->post(route('premium.checkout'), ['plan' => 'monthly'])->assertNotFound();
+        $this->post(route('premium.donate'), ['option' => 'small'])->assertNotFound();
+        $this->post(route('premium.gifts.checkout'), ['months' => 1])->assertNotFound();
+
+        $this->assertDatabaseCount('support_payments', 0);
+        $this->assertDatabaseCount('premium_gifts', 0);
+        Http::assertNothingSent();
     }
 
     public function test_premium_early_access_is_revoked_when_stripe_cancels_the_subscription(): void
@@ -445,7 +465,7 @@ class PremiumTest extends TestCase
             'url' => 'https://billing.stripe.com/p/session',
         ])]);
 
-        config(['premium.enabled' => false]);
+        config(['services.stripe.enabled' => false]);
         $this->get(route('premium.index'))->assertOk()->assertSee('Gerenciar ou cancelar assinatura na Stripe');
         $this->post(route('premium.portal'))->assertRedirect('https://billing.stripe.com/p/session');
         Http::assertSent(fn (ClientRequest $request) => str_contains($request->body(), 'cus_portal'));

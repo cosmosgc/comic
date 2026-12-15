@@ -21,6 +21,9 @@
     <div class="admin-card mb-5 max-w-3xl">
         <div class="admin-card-body space-y-2 text-sm">
             <p>Ative apenas benefícios opcionais: leitura, publicações, avatar e banner do perfil continuam gratuitos.</p>
+            @unless (config('services.stripe.enabled'))
+                <p>Novos pagamentos pela Stripe estão desativados. Para habilitá-los, defina <code>STRIPE_ENABLED=true</code> no ambiente do servidor.</p>
+            @endunless
             <p>Chave da API Stripe: <strong>{{ $stripeKeyConfigured ? 'configurada' : 'pendente' }}</strong> · Assinatura de webhook: <strong>{{ $webhookConfigured ? 'configurada' : 'pendente' }}</strong></p>
             <p class="text-xs opacity-60">Por segurança, configure <code>STRIPE_SECRET</code> e <code>STRIPE_WEBHOOK_SECRET</code> no ambiente do servidor, não neste formulário. Registre o webhook em <code>{{ route('stripe.webhook') }}</code> para <code>customer.subscription.created/updated/deleted</code>, <code>invoice.paid</code>, <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>charge.refunded</code> e <code>charge.dispute.created</code>. A assinatura exige ambas as chaves e um valor; o apoio avulso exige a chave da API e ao menos um valor. Para incluir apoios no painel e emitir presentes, o webhook assinado também é obrigatório.</p>
         </div>

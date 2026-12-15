@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-14-stripe-cash-sandbox",
+    "pr": null,
+    "title": "Stripe de teste na carteira Cash",
+    "date": "2026-12-14",
+    "category": "Added",
+    "tags": ["bounties", "monetização"],
+    "summary": "A carteira Cash tem integração com o sandbox da Stripe.",
+    "body": "O ambiente de teste usa o Checkout para recargas, webhooks assinados para reversões e o Connect para repasses. Pagamentos reais da carteira permanecem desativados."
+}

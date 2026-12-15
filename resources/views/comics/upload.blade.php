@@ -5,10 +5,13 @@
 @section('content')
 <div class="mx-auto max-w-4xl">
 
-    <h1 class="mb-6 text-2xl font-bold">Publicar comic</h1>
+    <h1 class="mb-6 text-2xl font-bold">{{ isset($bounty) ? 'Enviar tradução' : 'Publicar comic' }}</h1>
+    @isset($bounty)
+        <p class="mb-4 text-sm">Pedido: <a class="underline" href="{{ route('bounties.show', $bounty) }}">{{ $bounty->title }}</a>. As páginas ficam privadas até a aprovação.</p>
+    @endisset
 
     <form id="comic-upload-form"
-          action="{{ route('comics.store') }}"
+          action="{{ isset($bounty) ? route('bounties.submissions.store', $bounty) : route('comics.store') }}"
           method="POST"
           enctype="multipart/form-data"
           class="space-y-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-lg">
@@ -69,6 +72,7 @@
             @include('components.tag-lookup', ['tagsInputId' => 'tags', 'titleInputId' => 'title', 'authorInputId' => 'author'])
         </div>
 
+        @unless (isset($bounty))
         <!-- Schedule publishing -->
         <div>
             <label for="published_at" class="mb-1 block text-sm font-medium text-zinc-300">
@@ -106,6 +110,7 @@
             </label>
         </div>
 
+        @endunless
         <!-- Upload mode -->
         <div>
             <p class="mb-2 text-sm font-medium text-zinc-300">
@@ -730,7 +735,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
             let created;
             try {
-                created = JSON.parse(await xhrPost("{{ route('comics.store') }}", createData, f => setProgress(f * 0.5 / files.length, 1)));
+                @isset($bounty)
+                    if (failures.length) throw new Error('Corrija as imagens com falha antes de enviar a tradução.');
+                    createData.append('expected_pages', files.length);
+                @endisset
+                created = JSON.parse(await xhrPost(@js(isset($bounty) ? route('bounties.submissions.store', $bounty) : route('comics.store')), createData, f => setProgress(f * 0.5 / files.length, 1)));
             } catch (err) {
                 throw new Error('Falha ao criar o quadrinho: ' + errorDetail(err));
             }
@@ -746,8 +755,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 const pageData = new FormData();
                 pageData.append('_token', token);
                 pageData.append('image', prepared[i].blob, prepared[i].name);
+                pageData.append('position', i + 1);
                 try {
-                    await xhrPost(PAGES_URL_TEMPLATE.replace('__COMIC_ID__', comicId), pageData,
+                    await xhrPost(created.page_url || PAGES_URL_TEMPLATE.replace('__COMIC_ID__', comicId), pageData,
                         f => setProgress(done + f, files.length));
                     done++;
                     setProgress(done, files.length);
@@ -758,6 +768,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
 
+            if (created.finish_url) {
+                if (failures.length) throw new Error('O envio ficou incompleto e não entrou em revisão. Tente enviar novamente.');
+                const finishData = new FormData();
+                finishData.append('_token', token);
+                await xhrPost(created.finish_url, finishData, () => {});
+                window.location.href = redirect;
+                return;
+            }
             if (failures.length === 0) {
                 alert('Upload concluído: ' + files.length + ' página(s) enviada(s).');
             } else {

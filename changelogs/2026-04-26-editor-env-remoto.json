@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-editor-env-remoto",
+    "pr": null,
+    "title": "Editor de ambiente remoto no admin local",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["admin", "deploy"],
+    "summary": "O editor compara configurações locais e remotas e atualiza a variável escolhida por FTPS.",
+    "body": "Disponível abaixo de Deploy no admin local. É possível copiar o valor local ou informar outro valor para as variáveis permitidas, sem exibir credenciais."
+}

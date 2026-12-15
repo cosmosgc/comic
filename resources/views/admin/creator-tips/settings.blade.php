@@ -18,6 +18,10 @@
         </div>
     @endif
 
+    @unless (config('services.stripe.enabled'))
+        <p class="mb-4">Novas gorjetas pela Stripe estão desativadas. Para habilitá-las, defina <code>STRIPE_ENABLED=true</code> no ambiente do servidor.</p>
+    @endunless
+
     <div class="mb-5 grid max-w-5xl gap-4 md:grid-cols-2">
         @foreach ($environments as $environment => $status)
             @php

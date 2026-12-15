@@ -27,6 +27,7 @@ return [
 
     'ssl' => env('FTP_SSL', true),
     'verify_ssl' => env('FTP_SSL_VERIFY', false),
+    'tls_hostname' => env('FTP_TLS_HOSTNAME', ''),
     'timeout' => (int) env('FTP_TIMEOUT', 30),
 
     // Reuses one FTPS connection per run (much faster). Set to true if a

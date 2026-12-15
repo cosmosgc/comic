@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\PremiumGift;
 use App\Models\SupportPayment;
 use App\Services\CreatorTipReport;
+use App\Services\WorkingCapital;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -14,7 +16,7 @@ class AdminMonetizationController extends Controller
     /**
      * Handle the incoming request.
      */
-    public function __invoke(Request $request, CreatorTipReport $report): View
+    public function __invoke(Request $request, CreatorTipReport $report, WorkingCapital $capital): View
     {
         $filters = $request->validate([
             'month' => ['nullable', 'date_format:Y-m'],
@@ -47,6 +49,15 @@ class AdminMonetizationController extends Controller
             'support' => $support,
             'totals' => $tips,
             'retainedCommission' => $tips->commission === null ? null : $tips->commission - $tips->commission_returned,
+            'workingCapital' => $capital->overview(),
         ]);
+    }
+
+    public function updateWorkingCapital(Request $request, WorkingCapital $capital): RedirectResponse
+    {
+        $amountRules = ['required', 'string', 'regex:/\A[0-9]{1,9}(?:[,.][0-9]{1,2})?\z/'];
+        $capital->save($request->validate(array_fill_keys(array_keys(WorkingCapital::FIELDS), $amountRules), attributes: WorkingCapital::FIELDS));
+
+        return back()->with('workingCapitalSaved', 'Valores do capital de giro atualizados.');
     }
 }

@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-carteira-sem-cron",
+    "pr": null,
+    "title": "Operações da carteira em hosts sem cron",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["bounties", "admin"],
+    "summary": "Bounties Cash vencidos devolvem as reservas ao abrir o pedido ou a carteira de quem contribuiu.",
+    "body": "Sem agendador, o processamento ocorre no próximo acesso relevante, sem exigir uma solicitação de devolução. A equipe também pode conciliar saques pendentes no admin."
+}

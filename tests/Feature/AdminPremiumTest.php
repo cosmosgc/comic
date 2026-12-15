@@ -44,7 +44,11 @@ class AdminPremiumTest extends TestCase
     public function test_admin_can_change_offer_benefits_currency_and_amounts_without_storing_secrets(): void
     {
         $admin = User::factory()->create(['admin_level' => 1]);
-        config(['premium.stripe_secret' => 'sk_test_sensitive', 'premium.stripe_webhook_secret' => 'whsec_sensitive']);
+        config([
+            'services.stripe.enabled' => true,
+            'premium.stripe_secret' => 'sk_test_sensitive',
+            'premium.stripe_webhook_secret' => 'whsec_sensitive',
+        ]);
 
         $this->actingAs($admin)->post(route('admin.premium.update'), [
             'enabled' => '1',
@@ -128,6 +132,7 @@ class AdminPremiumTest extends TestCase
     {
         config([
             'cache.default' => 'array',
+            'services.stripe.enabled' => true,
             'premium.currency' => 'BRL',
             'premium.donations_enabled' => true,
             'premium.donation_goal_amount' => '100.00',

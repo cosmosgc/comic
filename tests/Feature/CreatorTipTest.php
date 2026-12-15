@@ -22,6 +22,7 @@ class CreatorTipTest extends TestCase
         config([
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',
+            'services.stripe.enabled' => true,
             'stripe_connect.enabled' => true,
             'stripe_connect.secret' => 'sk_test_example',
             'stripe_connect.livemode' => false,
@@ -89,6 +90,24 @@ class CreatorTipTest extends TestCase
         $this->post(route('tips.store', $creator), [
             'amount' => 1000, 'commission' => 100, 'estimated_fee' => 79, 'attempt' => (string) Str::uuid(),
         ])->assertInvalid(['amount']);
+    }
+
+    public function test_disabled_stripe_blocks_new_tips_and_creator_onboarding(): void
+    {
+        config(['services.stripe.enabled' => false]);
+        $creator = User::factory()->create();
+        $this->account($creator);
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('tips.show', $creator))->assertNotFound();
+        $this->post(route('tips.store', $creator), [
+            'amount' => 1000, 'commission' => 100, 'estimated_fee' => 79, 'attempt' => (string) Str::uuid(),
+        ])->assertNotFound();
+        $this->post(route('tips.onboarding'), ['eligible' => 1])->assertNotFound();
+
+        $this->assertDatabaseCount('creator_tips', 0);
+        $this->assertDatabaseCount('creator_tip_accounts', 1);
+        Http::assertNothingSent();
     }
 
     public function test_admin_must_confirm_live_activation_and_configure_the_live_credentials(): void

@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-operacoes-carteira",
+    "pr": null,
+    "title": "Acompanhamento da carteira no admin",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["admin", "monetização"],
+    "summary": "O admin acompanha saldos, saques pendentes e reversões por conta do provedor.",
+    "body": "O painel filtra recargas, aportes, reversões e saques por situação sem somar contas diferentes. Também mostra a última execução agendada da expiração dos bounties e da conciliação de saques."
+}

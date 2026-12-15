@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-comissao-nome-carteira",
+    "pr": null,
+    "title": "Comissão de recarga e nome da moeda da carteira",
+    "date": "2026-04-26",
+    "category": "Changed",
+    "tags": ["bounties", "monetização"],
+    "summary": "O site recebe 10% sobre as novas recargas, com a tarifa do provedor calculada separadamente.",
+    "body": "O nome exibido na carteira e nos bounties pode ser configurado com CASH_CURRENCY_NAME. O nome padrão é Cash."
+}

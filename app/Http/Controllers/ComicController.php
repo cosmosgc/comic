@@ -521,16 +521,7 @@ class ComicController extends Controller
      */
     protected function syncTagsFromString(Comic $comic, ?string $raw): void
     {
-        $tagIds = [];
-        foreach (explode(',', (string) $raw) as $tagName) {
-            $tagName = trim($tagName);
-            if ($tagName === '') {
-                continue;
-            }
-            $tagIds[] = Tag::findOrCreateCategorized($tagName)->id;
-        }
-
-        $comic->tags()->sync($tagIds);
+        $comic->syncTagNames($raw);
     }
 
     public function update(UpdateComicRequest $request, Comic $comic): RedirectResponse

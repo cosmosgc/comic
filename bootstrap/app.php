@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'stripe/connect/platform/webhook',
             'stripe/connect/live/webhook',
             'stripe/connect/live/platform/webhook',
+            'bounties/pagamentos/webhook',
+            'cash/webhook',
+            'cash/webhook/*',
         ]);
         $middleware->alias([
             'track.views' => TrackPageView::class,

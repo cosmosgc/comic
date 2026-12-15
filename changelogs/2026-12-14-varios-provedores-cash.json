@@ -1,0 +1,10 @@
+{
+    "id": "2026-12-14-varios-provedores-cash",
+    "pr": null,
+    "title": "Várias contas de pagamento na carteira",
+    "date": "2026-12-14",
+    "category": "Added",
+    "tags": ["bounties", "monetização"],
+    "summary": "A carteira pode usar mais de uma conta de pagamento com tarifas e saldos separados.",
+    "body": "Quem recarrega, saca ou abre um bounty Cash pode escolher entre as contas configuradas. Mudar a conta padrão preserva as operações existentes e seus respectivos provedores."
+}

@@ -69,6 +69,7 @@ class MemberDashboardTest extends TestCase
             ->assertSee('Ainda indisponível');
 
         config([
+            'services.stripe.enabled' => true,
             'premium.enabled' => true,
             'premium.stripe_secret' => 'sk_test_example',
             'premium.stripe_webhook_secret' => 'whsec_example',

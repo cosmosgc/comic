@@ -28,6 +28,8 @@ Example:
 ## [Unreleased]
 
 ### Changed
+- A Stripe fica desativada por padrão para novas assinaturas, apoios, presentes, gorjetas e operações da carteira. O portal e a conciliação de operações anteriores continuam disponíveis com as credenciais configuradas.
+- As recargas da carteira têm comissão de 10% para o site, e o nome da moeda pode ser definido no ambiente.
 - A meta mensal de apoio inclui assinaturas e presentes Premium, além de gorjetas a criadores e apoios avulsos.
 - O cabeçalho do leitor foi redesenhado para destacar capa, título e publicador, com gorjetas e ações de leitura mais fáceis de encontrar.
 - Apoiadores premium ganham selo dourado e destaque visual no perfil, nos posts, no fórum e nos cards de comics, com opção de ocultar o destaque no perfil.
@@ -40,6 +42,16 @@ Example:
 - **Importação — o site não congela mais entre imagens**: as pausas anti-bloqueio saíram de dentro da requisição PHP e passaram a ser feitas pelo navegador entre os lotes; com um único worker PHP (nginx + um `php-cgi`), o site volta a responder durante a importação
 
 ### Added
+- A integração Stripe Cash tem configuração separada para produção e pode recuperar recargas liquidadas pela consulta na carteira.
+- A carteira pode operar com várias contas de pagamento, mantendo reservas, saques e reversões vinculados à conta de origem.
+- A carteira Cash pode validar recargas, reversões e repasses a tradutores no sandbox da Stripe, sem movimentar dinheiro real.
+- O painel de monetização estima o capital de giro necessário para cobrir despesas operacionais, reservas e compromissos da carteira em produção.
+- Em hosts sem cron, bounties Cash vencidos devolvem as reservas quando o pedido ou uma carteira participante é acessada. A administração pode conciliar saques pendentes manualmente.
+- A administração pode acompanhar saldos e operações da carteira por conta do provedor, sem misturar recargas, reversões e saques.
+- A carteira registra reversões de recargas confirmadas pelo provedor e bloqueia novos aportes e saques enquanto houver saldo a regularizar.
+- O admin local ganhou um editor para comparar e atualizar variáveis permitidas no `.env` remoto pelo FTPS do Deploy.
+- Carteira Cash para bounties, com extrato, reserva de aportes, devolução automática por vencimento e saque do saldo ganho. As operações em reais dependem de um provedor de pagamento compatível.
+- Usuários podem abrir bounties de tradução, reservar pontos e enviar comics para revisão privada antes da publicação.
 - A navegação desktop exibe uma barra de meta mensal de doações ao site, configurável no admin.
 - O admin ganhou um painel mensal de monetização com assinaturas, apoios avulsos, presentes e comissões de gorjetas.
 - Leitores podem escolher um valor de gorjeta em reais e revisar a comissão e a tarifa estimada antes de pagar.

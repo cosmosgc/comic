@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\PremiumGift;
 use App\Models\SupportPayment;
 use App\Models\User;
+use App\Services\CashWallet;
+use App\Services\CashWalletGateway;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -21,8 +23,52 @@ class AdminMonetizationTest extends TestCase
     public function test_monetization_dashboard_is_only_available_to_administrators(): void
     {
         $url = route('admin.monetization');
+        $save = route('admin.monetization.working-capital');
         $this->get($url)->assertRedirect(route('login'));
+        $this->post($save)->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create())->get($url)->assertRedirect('/');
+        $this->post($save)->assertRedirect('/');
+    }
+
+    public function test_working_capital_reports_the_shortfall_against_live_wallet_commitments(): void
+    {
+        $admin = User::factory()->create(['admin_level' => 1]);
+        $gateway = $this->mock(CashWalletGateway::class);
+        $gateway->allows('livemode')->andReturn(true);
+        $gateway->allows('identifier')->andReturn('wallet:live');
+        $cash = $this->mock(CashWallet::class);
+        $cash->allows('gateways')->andReturn(['wallet:live' => $gateway]);
+        $cash->allows('rates')->andReturn(['cents_per_cash' => 125]);
+
+        DB::table('cash_wallets')->insert([
+            ['user_id' => $admin->id, 'gateway' => 'wallet:live', 'purchased' => 500, 'reserved' => 300, 'earned' => 100, 'withdrawing' => 100],
+            ['user_id' => $admin->id, 'gateway' => 'wallet:sandbox', 'purchased' => 8000, 'reserved' => 0, 'earned' => 0, 'withdrawing' => 0],
+        ]);
+
+        $dashboard = route('admin.monetization', ['month' => '2026-11', 'environment' => 'sandbox']);
+        $save = route('admin.monetization.working-capital');
+        $amounts = ['bank' => '20,50', 'provider' => '5.50', 'expenses' => '15', 'buffer' => '4,5'];
+        $this->actingAs($admin)->from($dashboard)->post($save, $amounts)->assertRedirect($dashboard);
+
+        $this->get($dashboard)->assertOk()
+            ->assertSeeText('R$ 26,00')->assertSeeText('R$ 32,00')->assertSeeText('Faltam R$ 6,00')
+            ->assertSeeText('R$ 12,50')->assertSeeText('R$ 1,25')
+            ->assertSeeText('Última atualização:');
+
+        $this->from($dashboard)->post($save, array_replace($amounts, ['bank' => '1.000,00']))
+            ->assertSessionHasErrors('bank');
+        $this->get($dashboard)->assertOk()->assertSeeText('Faltam R$ 6,00');
+
+        $this->from($dashboard)->post($save, array_replace($amounts, ['bank' => '27,50']))->assertRedirect($dashboard);
+        $this->get($dashboard)->assertOk()->assertSeeText('R$ 1,00 acima da meta');
+    }
+
+    public function test_working_capital_flags_the_target_as_partial_without_a_live_gateway(): void
+    {
+        $this->actingAs(User::factory()->create(['admin_level' => 1]))
+            ->get(route('admin.monetization'))->assertOk()
+            ->assertSeeText('Caixa disponível')->assertSeeText('Não informado')
+            ->assertSeeText('Subtotal da meta (sem carteira)');
     }
 
     public function test_dashboard_separates_currencies_and_counts_only_payments_in_the_selected_month(): void

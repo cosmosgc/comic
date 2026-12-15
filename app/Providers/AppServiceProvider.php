@@ -7,10 +7,12 @@ use App\Models\EhImportSetting;
 use App\Models\ForumSetting;
 use App\Models\GamificationSetting;
 use App\Models\PremiumSetting;
+use App\Services\CashWalletGateway;
 use App\Services\ChangelogReader;
 use App\Services\ChangelogWriter;
 use App\Services\Deploy\FtpDeployer;
 use App\Services\Deploy\ProjectVerifier;
+use App\Services\StripeCashWalletGateway;
 use App\Support\Marketplace;
 use App\View\Composers\DonationGoalComposer;
 use App\View\Composers\NotificationComposer;
@@ -29,6 +31,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $live = $this->app->isProduction();
+        $cashStripe = config($live ? 'cash.stripe_live' : 'cash.stripe_sandbox');
+        if ((! $live || ($cashStripe['enabled'] ?? false) === true) && StripeCashWalletGateway::configured($cashStripe, $live)) {
+            $this->app->scoped(CashWalletGateway::class, fn () => new StripeCashWalletGateway(
+                $cashStripe['account'], $cashStripe['secret'], $cashStripe['webhook_secret'], $live,
+            ));
+        }
+
         $this->app->singleton(FtpDeployer::class, function () {
             return FtpDeployer::fromConfig(
                 new ProjectVerifier,

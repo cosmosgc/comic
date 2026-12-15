@@ -48,7 +48,7 @@ class StripeConnect
 
     public function available(?User $viewer): bool
     {
-        return config('stripe_connect.enabled') && $this->hasCredentials()
+        return config('services.stripe.enabled') && config('stripe_connect.enabled') && $this->hasCredentials()
             && config('stripe_connect.commission_bps') >= 10 && config('stripe_connect.commission_bps') <= 3000
             && config('stripe_connect.estimated_fee_bps') >= 0 && config('stripe_connect.estimated_fee_fixed_cents') >= 0
             && ($this->livemode() || ! app()->isProduction() || ($viewer?->admin_level ?? 0) >= 1);

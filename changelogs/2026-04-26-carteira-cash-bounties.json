@@ -1,0 +1,10 @@
+{
+    "id": "2026-04-26-carteira-cash-bounties",
+    "pr": null,
+    "title": "Carteira Cash para bounties",
+    "date": "2026-04-26",
+    "category": "Added",
+    "tags": ["bounties", "cash", "monetização"],
+    "summary": "A carteira separa Cash comprado, reservado e ganho e mostra as taxas antes de confirmar recargas ou saques.",
+    "body": "Reservas de bounties vencidos sem aprovação voltam automaticamente a cada apoiador. Somente o Cash ganho pode ser sacado. A conciliação atualiza saques pendentes sem exigir que o usuário volte à carteira. Recargas e saques reais dependem de um provedor compatível."
+}

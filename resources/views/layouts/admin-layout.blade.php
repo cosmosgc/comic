@@ -117,6 +117,7 @@
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18M3 4.5h13l-2.25 3.75L16 12H3"/></svg>
                     Denúncias
                 </a>
+                <a href="{{ route('admin.bounties.index') }}" class="admin-nav-link {{ request()->routeIs('admin.bounties.*') ? 'admin-nav-link-active' : '' }}">Bounties</a>
             </x-admin-nav-group>
 
             <x-admin-nav-group
@@ -140,12 +141,18 @@
 
             <x-admin-nav-group
                 label="Sistema"
-                :open="request()->routeIs('admin.deploy*', 'admin.migrations*', 'admin.changelogs*')"
-                :active="request()->routeIs('admin.deploy*', 'admin.migrations*', 'admin.changelogs*')">
+                :open="request()->routeIs('admin.deploy*', 'admin.environment.*', 'admin.migrations*', 'admin.changelogs*')"
+                :active="request()->routeIs('admin.deploy*', 'admin.environment.*', 'admin.migrations*', 'admin.changelogs*')">
                 <a href="{{ route('admin.deploy') }}" class="admin-nav-link {{ request()->routeIs('admin.deploy*') ? 'admin-nav-link-active' : '' }}">
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/></svg>
                     Deploy
                 </a>
+                @if (app()->isLocal())
+                    <a href="{{ route('admin.environment.show') }}" class="admin-nav-link {{ request()->routeIs('admin.environment.*') ? 'admin-nav-link-active' : '' }}">
+                        <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3m-3-9l-2 12"/></svg>
+                        Editor .env
+                    </a>
+                @endif
                 <a href="{{ route('admin.migrations') }}" class="admin-nav-link {{ request()->routeIs('admin.migrations*') ? 'admin-nav-link-active' : '' }}">
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 3.75c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125m16.5 3.75c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg>
                     Migrações
